@@ -49,7 +49,7 @@ function ManagePage() {
   const viewUrl = typeof window !== "undefined" ? `${window.location.origin}/w/${slug}` : "";
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="dots min-h-screen bg-board text-ink">
       <SiteHeader />
       <main className="mx-auto max-w-xl px-5 py-10">
         {state === null && <p className="text-muted-foreground">Loading…</p>}
@@ -57,8 +57,8 @@ function ManagePage() {
           <p className="text-foreground">This management link isn't valid. Use the full link you saved when you published.</p>
         )}
         {state && state !== "missing" && (
-          <div className="rounded-3xl border border-border bg-card p-8">
-            <h1 className="font-display text-3xl text-foreground">{state.title}</h1>
+          <div className="rounded-3xl bg-paper shadow-paper p-8">
+            <h1 className="text-3xl font-bold tracking-[-0.02em] text-foreground">{state.title}</h1>
             <p className="mt-2 text-muted-foreground">
               {state.disabled ? "The link is off. Nobody can open it." : "The link is on. Anyone who has it can view the wrap."}
             </p>
@@ -67,7 +67,7 @@ function ManagePage() {
                 <>
                   <button
                     type="button"
-                    className="rounded-full bg-primary px-5 py-2.5 text-primary-foreground"
+                    className="press rounded-full bg-primary px-5 py-2.5 text-primary-foreground"
                     onClick={() => navigator.clipboard.writeText(viewUrl).then(() => toast.success("Link copied"))}
                   >
                     Copy share link

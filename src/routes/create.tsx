@@ -79,7 +79,7 @@ function CreatePage() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="dots min-h-screen bg-board text-ink">
       <SiteHeader />
       <main className="mx-auto max-w-3xl px-5 pb-24">
         <Steps step={step} />
@@ -87,14 +87,14 @@ function CreatePage() {
         {step === "import" && (
           <section className="space-y-6">
             <div>
-              <h1 className="font-display text-4xl text-foreground">Bring one conversation</h1>
+              <h1 className="text-4xl font-bold tracking-[-0.02em] text-foreground">Bring one conversation</h1>
               <p className="mt-2 text-muted-foreground">
                 Export a chat from WhatsApp <b>without media</b> and choose the .txt file. It's read right here in your
                 browser — nothing is uploaded.
               </p>
             </div>
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-border bg-card px-6 py-12 text-center hover:border-accent">
-              <Upload className="text-accent" />
+            <label className="group flex cursor-pointer flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-border bg-card px-6 py-12 text-center hover:border-ink hover:bg-paper transition-colors">
+              <Upload className="text-tomato transition-transform group-hover:-translate-y-1" />
               <span className="font-medium text-foreground">{raw ? raw.name : "Choose your WhatsApp export (.txt)"}</span>
               <span className="text-sm text-muted-foreground">Text only. Photos, voice notes and videos aren't included.</span>
               <input
@@ -106,7 +106,7 @@ function CreatePage() {
               />
             </label>
             {!raw && (
-              <button type="button" onClick={() => loadText("Sample chat (Maya & Dev)", SAMPLE_CHAT)} className="text-sm font-medium text-accent underline underline-offset-4">
+              <button type="button" onClick={() => loadText("Sample chat (Maya & Dev)", SAMPLE_CHAT)} className="font-hand text-2xl text-tomato underline decoration-2 underline-offset-4">
                 No export handy? Try a sample chat
               </button>
             )}
@@ -121,7 +121,7 @@ function CreatePage() {
                       key={o}
                       type="button"
                       onClick={() => setOrder(o)}
-                      className={cn("rounded-full border px-4 py-2 text-sm", order === o ? "border-accent bg-accent text-accent-foreground" : "border-border")}
+                      className={cn("rounded-full border px-4 py-2 text-sm", order === o ? "border-ink bg-butter text-ink" : "border-border")}
                     >
                       {o === "dmy" ? "Day / Month (31/12)" : "Month / Day (12/31)"}
                     </button>
@@ -144,7 +144,7 @@ function CreatePage() {
             )}
 
             {parsed && years.length > 0 && coverage && chosenYear && (
-              <div className="space-y-5 rounded-3xl border border-border bg-card p-6">
+              <div className="space-y-5 rounded-3xl bg-paper shadow-paper p-6">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm text-muted-foreground">Year:</span>
                   {years.map((y) => (
@@ -178,7 +178,7 @@ function CreatePage() {
                 <button
                   type="button"
                   onClick={() => generate(parsed.messages, chosenYear)}
-                  className="w-full rounded-full bg-primary py-3.5 font-medium text-primary-foreground hover:bg-primary/90"
+                  className="w-full press rounded-full bg-primary py-3.5 font-medium text-primary-foreground hover:bg-primary/90"
                 >
                   Find our moments
                 </button>
@@ -214,7 +214,7 @@ function Steps({ step }: { step: Step }) {
   return (
     <ol className="mb-8 flex gap-2 text-sm">
       {all.map(([s, label], i) => (
-        <li key={s} className={cn("flex-1 border-t-4 pt-2", i <= idx ? "border-accent text-foreground" : "border-border text-muted-foreground")}>
+        <li key={s} className={cn("flex-1 border-t-4 pt-2", i <= idx ? "border-ink text-ink font-semibold" : "border-border text-muted-foreground")}>
           {label}
         </li>
       ))}
@@ -251,11 +251,11 @@ function Curate({
   return (
     <section className="space-y-8">
       <div>
-        <h1 className="font-display text-4xl text-foreground">Pick what goes in</h1>
+        <h1 className="text-4xl font-bold tracking-[-0.02em] text-foreground">Pick what goes in</h1>
         <p className="mt-2 text-muted-foreground">Nothing here is shared yet. Edit, hide names, or remove anything.</p>
       </div>
 
-      <div className="rounded-3xl border border-border bg-card p-6">
+      <div className="rounded-3xl bg-paper shadow-paper p-6">
         <label className="text-sm font-medium text-foreground" htmlFor="wrap-title">Wrap title</label>
         <input
           id="wrap-title"
@@ -301,7 +301,7 @@ function Curate({
 
       {sections.map(({ s, cards }) => (
         <div key={s}>
-          <h2 className="mb-3 font-display text-2xl text-foreground">{SECTION_LABELS[s]}</h2>
+          <h2 className="mb-3 text-2xl font-bold tracking-[-0.02em] text-foreground">{SECTION_LABELS[s]}</h2>
           <div className="space-y-4">
             {cards.map((c) => (
               <CardEditor key={c.id} card={c} draft={draft} setDraft={setDraft} />
@@ -321,7 +321,7 @@ function Curate({
           type="button"
           disabled={live === 0}
           onClick={onPreview}
-          className="flex-1 rounded-full bg-primary py-3 font-medium text-primary-foreground disabled:opacity-40"
+          className="flex-1 press rounded-full bg-primary py-3 font-medium text-primary-foreground disabled:opacity-40"
         >
           Preview as recipient ({live} cards)
         </button>
@@ -346,17 +346,17 @@ function CardEditor({ card, draft, setDraft }: { card: Card; draft: Draft; setDr
     });
 
   return (
-    <article data-testid="card-editor" className={cn("rounded-3xl border border-border bg-card p-5", reason && "opacity-60")}>
+    <article data-testid="card-editor" className={cn("rounded-3xl bg-paper shadow-paper p-5", reason && "opacity-60")}>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="min-w-0 space-y-2">
           {card.section === "quiz" && card.quiz ? (
-            <p className="font-display text-lg text-foreground">{card.quiz.question}</p>
+            <p className="text-lg font-bold tracking-[-0.02em] text-foreground">{card.quiz.question}</p>
           ) : (
             <input
               aria-label="Card title"
               value={edit.title ?? card.title}
               onChange={(e) => setEdit({ title: e.target.value })}
-              className="w-full rounded-lg border border-transparent bg-transparent px-1 font-display text-xl text-foreground hover:border-input focus:border-input"
+              className="w-full rounded-lg border border-transparent bg-transparent px-1 text-xl font-bold tracking-[-0.02em] text-foreground hover:border-input focus:border-input"
             />
           )}
           {card.section !== "quiz" && (
@@ -408,7 +408,7 @@ function CardEditor({ card, draft, setDraft }: { card: Card; draft: Draft; setDr
                   type="button"
                   onClick={() => toggleQuote(q.id)}
                   aria-label={qRemoved ? "Restore quote" : "Remove quote"}
-                  className="shrink-0 text-xs font-medium text-accent"
+                  className="shrink-0 text-xs font-semibold text-tomato hover:underline"
                 >
                   {qRemoved ? "Restore" : "Remove quote"}
                 </button>
@@ -469,7 +469,7 @@ function PreviewAndPublish({
   return (
     <section className="space-y-6">
       <div>
-        <h1 className="font-display text-4xl text-foreground">This is what they'll see</h1>
+        <h1 className="text-4xl font-bold tracking-[-0.02em] text-foreground">This is what they'll see</h1>
         <p className="mt-2 text-muted-foreground">
           <Eye className="mr-1 inline size-4" /> Quiz answers are shown here so you can check them. Recipients guess first.
         </p>
@@ -477,9 +477,9 @@ function PreviewAndPublish({
       <div className="mx-auto max-w-sm">
         <WrapPlayer wrap={content} revealAll className="h-[640px] shadow-2xl" />
       </div>
-      <div className="space-y-4 rounded-3xl border border-border bg-card p-6">
+      <div className="space-y-4 rounded-3xl bg-paper shadow-paper p-6">
         <label className="flex items-start gap-3 text-sm text-foreground">
-          <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="mt-1 size-4 accent-[var(--accent)]" />
+          <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="mt-1 size-4 accent-[var(--ink)]" />
           I understand anyone who has or is forwarded the link can view this wrap. Only these {content.cards.length} cards are
           saved — not my chat.
         </label>
@@ -491,7 +491,7 @@ function PreviewAndPublish({
             type="button"
             disabled={!ack || m.isPending}
             onClick={() => m.mutate()}
-            className="flex-1 rounded-full bg-primary py-3 font-medium text-primary-foreground disabled:opacity-40"
+            className="flex-1 press rounded-full bg-primary py-3 font-medium text-primary-foreground disabled:opacity-40"
           >
             {m.isPending ? "Publishing…" : m.isError ? "Try publishing again" : "Publish & get link"}
           </button>
@@ -508,11 +508,11 @@ function Done({ slug, manageToken }: { slug: string; manageToken: string }) {
   const copy = (t: string) => navigator.clipboard.writeText(t).then(() => toast.success("Copied"));
   return (
     <section className="space-y-6">
-      <h1 className="font-display text-5xl text-foreground">Your wrap is live 🎉</h1>
+      <h1 className="text-5xl font-bold tracking-[-0.02em] text-foreground">Your wrap is live 🎉</h1>
       <LinkBox label="Share link — send this to them" value={view} onCopy={() => copy(view)} />
       <LinkBox label="Your private management link — keep this to turn the link off later" value={manage} onCopy={() => copy(manage)} />
       <div className="flex flex-wrap gap-3">
-        <Link to="/w/$slug" params={{ slug }} className="rounded-full bg-primary px-6 py-3 font-medium text-primary-foreground">
+        <Link to="/w/$slug" params={{ slug }} className="press rounded-full bg-primary px-6 py-3 font-medium text-primary-foreground">
           Open wrap
         </Link>
         <Link to="/" className="rounded-full border border-border px-6 py-3 text-foreground">Home</Link>
@@ -527,7 +527,7 @@ function LinkBox({ label, value, onCopy }: { label: string; value: string; onCop
       <p className="text-sm text-muted-foreground">{label}</p>
       <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <code className="truncate text-sm text-foreground">{value}</code>
-        <button type="button" onClick={onCopy} className="shrink-0 rounded-full bg-accent px-4 py-2 text-sm font-medium text-accent-foreground">
+        <button type="button" onClick={onCopy} className="shrink-0 rounded-full bg-butter px-4 py-2 text-sm font-semibold text-ink transition-transform hover:-rotate-2 active:scale-95">
           Copy
         </button>
       </div>

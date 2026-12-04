@@ -11,10 +11,15 @@ export function QuoteBubble({ q, side }: { q: Quote; side: "left" | "right" }) {
     <div className={cn("flex flex-col", side === "right" ? "items-end" : "items-start")}>
       <div
         className={cn(
-          "max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-[15px] leading-snug text-foreground shadow-sm",
-          side === "right" ? "rounded-br-sm bg-bubble-me" : "rounded-bl-sm bg-bubble-them",
+          "relative max-w-[85%] whitespace-pre-wrap rounded-[18px] px-4 py-2.5 text-[15px] font-medium leading-snug text-ink shadow-paper transition-transform duration-300 hover:-translate-y-0.5",
+          side === "right" ? "rotate-[0.8deg] rounded-br-md bg-bubble-me" : "-rotate-[0.8deg] rounded-bl-md bg-bubble-them",
         )}
       >
+        <span
+          aria-hidden
+          className={cn("tape -top-2.5 h-4 w-10", side === "right" ? "right-6 bg-sage" : "left-6 bg-tomato")}
+          style={{ rotate: side === "right" ? "6deg" : "-7deg" }}
+        />
         {q.text}
       </div>
       <span className="mt-1 px-1 text-xs text-stage-foreground/60">
@@ -42,7 +47,7 @@ function QuizView({ card, participants, revealAll }: { card: Card; participants:
   const quote = card.quotes.find((q) => q.id === quiz.revealQuoteId);
   return (
     <div className="flex flex-col gap-5">
-      <p className="font-display text-2xl leading-snug text-stage-foreground">{quiz.question}</p>
+      <p className="text-2xl font-semibold leading-snug tracking-[-0.01em] text-stage-foreground">{quiz.question}</p>
       <div className="grid gap-2">
         {quiz.choices.map((c, i) => {
           const correct = i === quiz.answerIndex;
@@ -88,14 +93,14 @@ export function WrapCardView({
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">{SECTION_LABELS[card.section]}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-butter">{SECTION_LABELS[card.section]}</p>
         {card.section !== "quiz" && (
-          <h2 className="mt-2 font-display text-4xl leading-tight text-stage-foreground">{card.title}</h2>
+          <h2 className="mt-2 text-4xl font-bold leading-[1.05] tracking-[-0.02em] text-stage-foreground">{card.title}</h2>
         )}
         {card.section === "quiz" && (
-          <h2 className="mt-2 font-display text-xl text-stage-foreground/80">{card.title}</h2>
+          <h2 className="mt-2 font-hand text-3xl text-butter">{card.title}</h2>
         )}
-        {card.caption && <p className="mt-2 text-base text-stage-foreground/75">{card.caption}</p>}
+        {card.caption && <p className="mt-3 font-hand text-2xl leading-tight text-stage-foreground/80">{card.caption}</p>}
       </div>
 
       {card.stat && (
@@ -107,7 +112,7 @@ export function WrapCardView({
               <p className="text-sm text-stage-foreground/70">
                 {card.stat.busiestTie ? "One of your busiest days" : "Your busiest day"}
               </p>
-              <p className="font-display text-2xl text-stage-foreground">
+              <p className="text-xl font-semibold text-stage-foreground">
                 {fmtDate(card.stat.busiestDate + "T12:00:00")} · {card.stat.busiestCount} messages
               </p>
             </div>
@@ -153,7 +158,7 @@ export function WrapCardView({
 function Stat({ big, label }: { big: string; label: string }) {
   return (
     <div className="rounded-2xl bg-stage-foreground/10 p-4">
-      <p className="font-display text-4xl text-stage-foreground">{big}</p>
+      <p className="text-4xl font-bold tracking-[-0.03em] text-stage-foreground">{big}</p>
       <p className="text-sm text-stage-foreground/70">{label}</p>
     </div>
   );

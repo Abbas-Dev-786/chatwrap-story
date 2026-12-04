@@ -66,8 +66,19 @@
   --color-bubble-them: var(--bubble-them);
   --color-stage: var(--stage);
   --color-stage-foreground: var(--stage-foreground);
-  --font-display: "Fraunces", Georgia, serif;
-  --font-sans: "Inter", system-ui, sans-serif;
+  --color-board: var(--board);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-butter: var(--butter);
+  --color-tomato: var(--tomato);
+  --color-sage: var(--sage);
+  --color-mint: var(--mint);
+  --color-blush: var(--blush);
+  --shadow-paper: var(--shadow-paper);
+  --shadow-lift: var(--shadow-lift);
+  --font-display: "Instrument Sans", system-ui, sans-serif;
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-hand: "Caveat", "Segoe Print", cursive;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -79,43 +90,55 @@
 }
 
 :root {
-  --radius: 1rem;
-  --background: oklch(0.97 0.018 80);
-  --foreground: oklch(0.24 0.06 330);
-  --card: oklch(0.995 0.008 85);
-  --card-foreground: oklch(0.24 0.06 330);
-  --popover: oklch(0.995 0.008 85);
-  --popover-foreground: oklch(0.24 0.06 330);
-  --primary: oklch(0.27 0.08 330);
-  --primary-foreground: oklch(0.97 0.018 80);
-  --secondary: oklch(0.92 0.03 70);
-  --secondary-foreground: oklch(0.27 0.08 330);
-  --muted: oklch(0.93 0.02 75);
-  --muted-foreground: oklch(0.48 0.04 330);
-  --accent: oklch(0.72 0.17 50);
-  --accent-foreground: oklch(0.2 0.05 330);
-  --destructive: oklch(0.577 0.22 27);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.86 0.03 70);
-  --input: oklch(0.86 0.03 70);
-  --ring: oklch(0.72 0.17 50);
-  --bubble-me: oklch(0.88 0.08 140);
-  --bubble-them: oklch(0.995 0.008 85);
-  --stage: oklch(0.22 0.07 330);
-  --stage-foreground: oklch(0.96 0.02 80);
-  --chart-1: oklch(0.72 0.17 50);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
+  --radius: 0.875rem;
+  /* Scrapbook palette */
+  --board: oklch(0.973 0.014 85);
+  --paper: oklch(0.995 0.006 85);
+  --ink: oklch(0.32 0.05 165);
+  --butter: oklch(0.88 0.13 92);
+  --tomato: oklch(0.68 0.12 35);
+  --sage: oklch(0.73 0.05 145);
+  --mint: oklch(0.92 0.03 140);
+  --blush: oklch(0.9 0.04 35);
+
+  --background: var(--board);
+  --foreground: var(--ink);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: var(--paper);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--board);
+  --secondary: var(--mint);
+  --secondary-foreground: var(--ink);
+  --muted: oklch(0.945 0.016 85);
+  --muted-foreground: oklch(0.47 0.035 165);
+  --accent: var(--butter);
+  --accent-foreground: var(--ink);
+  --destructive: oklch(0.56 0.15 32);
+  --destructive-foreground: var(--paper);
+  --border: oklch(0.88 0.02 85);
+  --input: oklch(0.86 0.025 85);
+  --ring: var(--ink);
+  --bubble-me: var(--mint);
+  --bubble-them: var(--paper);
+  --stage: var(--ink);
+  --stage-foreground: var(--board);
+  --shadow-paper: 0 6px 16px -8px color-mix(in oklab, var(--ink) 30%, transparent);
+  --shadow-lift: 0 18px 30px -14px color-mix(in oklab, var(--ink) 40%, transparent);
+  --chart-1: var(--butter);
+  --chart-2: var(--sage);
+  --chart-3: var(--tomato);
+  --chart-4: var(--ink);
+  --chart-5: var(--mint);
+  --sidebar: var(--paper);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--ink);
+  --sidebar-primary-foreground: var(--board);
+  --sidebar-accent: var(--mint);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ink);
 }
 
 .dark {
@@ -165,4 +188,112 @@
   }
 }
 
-body { font-family: var(--font-sans); }
+
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: var(--butter); color: var(--ink); }
+
+/* Dot-grid board */
+@utility dots {
+  background-image: radial-gradient(color-mix(in oklab, var(--ink) 16%, transparent) 1px, transparent 1.3px);
+  background-size: 22px 22px;
+}
+
+/* Washi tape strip: slightly translucent with torn ends */
+@utility tape {
+  position: absolute;
+  height: 1.4rem;
+  width: 4.5rem;
+  opacity: 0.78;
+  mask-image: linear-gradient(90deg, transparent 0 2px, #000 2px calc(100% - 2px), transparent calc(100% - 2px));
+  background-image: repeating-linear-gradient(90deg, transparent 0 6px, color-mix(in oklab, white 18%, transparent) 6px 7px);
+  pointer-events: none;
+}
+
+/* Marker highlight behind a word */
+@utility marker {
+  position: relative;
+  isolation: isolate;
+  white-space: nowrap;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: auto -0.12em 0.08em -0.12em;
+    height: 0.36em;
+    background: var(--butter);
+    border-radius: 3px;
+    transform: rotate(-1deg) scaleX(var(--marker-scale, 1));
+    transform-origin: left center;
+    z-index: -1;
+    animation: marker-draw 0.7s 0.45s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+}
+
+@keyframes marker-draw {
+  from { transform: rotate(-1deg) scaleX(0); }
+  to { transform: rotate(-1deg) scaleX(1); }
+}
+
+/* A piece is placed on the board: drops in from slightly above with a settle */
+@keyframes stick {
+  0% { opacity: 0; transform: translateY(-14px) rotate(var(--r, 0deg)) scale(1.04); }
+  60% { opacity: 1; transform: translateY(2px) rotate(var(--r, 0deg)) scale(0.995); }
+  100% { opacity: 1; transform: translateY(0) rotate(var(--r, 0deg)) scale(1); }
+}
+@utility stick-in {
+  animation: stick 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* Paper piece that lifts and straightens a touch on hover */
+@utility piece {
+  transform: rotate(var(--r, 0deg));
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s ease;
+  &:hover {
+    transform: rotate(calc(var(--r, 0deg) * 0.4)) translateY(-4px);
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+/* Handwritten stroke drawing in */
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@utility draw-in {
+  stroke-dasharray: 240;
+  stroke-dashoffset: 240;
+  animation: draw 0.9s 0.9s ease-out forwards;
+}
+
+/* Reveal on scroll (class toggled by IntersectionObserver) */
+@utility reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: var(--d, 0ms);
+  &[data-shown="true"] { opacity: 1; transform: none; }
+}
+
+/* Button press: ink pill with a butter offset shadow that compresses */
+@utility press {
+  box-shadow: 3px 3px 0 var(--butter);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.2s;
+  &:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--butter); }
+  &:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--butter); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  .reveal { opacity: 1; transform: none; }
+}
+
+@utility dots-dark {
+  background-image: radial-gradient(color-mix(in oklab, var(--board) 9%, transparent) 1px, transparent 1.3px);
+  background-size: 22px 22px;
+}

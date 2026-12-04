@@ -38,7 +38,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 function Unavailable() {
   return (
     <Shell>
-      <h1 className="font-display text-4xl text-stage-foreground">This wrap isn't available</h1>
+      <h1 className="text-4xl font-bold tracking-[-0.02em] text-stage-foreground">This wrap isn't available</h1>
       <p className="mt-3 text-stage-foreground/70">The link may be wrong, or its creator turned it off.</p>
       <Link to="/" className="mt-6 rounded-full bg-accent px-5 py-3 font-medium text-accent-foreground">
         Make your own wrap

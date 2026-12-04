@@ -41,7 +41,7 @@ export function WrapPlayer({
       tabIndex={0}
       aria-label="Wrap player. Use left and right arrow keys to move between cards."
       className={cn(
-        "relative flex flex-col overflow-hidden rounded-[2rem] bg-stage text-stage-foreground outline-hidden focus-visible:ring-3 focus-visible:ring-ring",
+        "dots-dark relative flex flex-col overflow-hidden rounded-[1.75rem] bg-stage text-stage-foreground outline-hidden focus-visible:ring-3 focus-visible:ring-ring",
         className,
       )}
       onTouchStart={(e) => (touch.current = e.touches[0]?.clientX ?? null)}
@@ -55,23 +55,23 @@ export function WrapPlayer({
     >
       <div className="flex gap-1 px-5 pt-5">
         {Array.from({ length: total }).map((_, k) => (
-          <div key={k} className={cn("h-1 flex-1 rounded-full", k <= i ? "bg-accent" : "bg-stage-foreground/20")} />
+          <div key={k} className={cn("h-1 flex-1 rounded-full", k <= i ? "bg-butter" : "bg-stage-foreground/20")} />
         ))}
       </div>
 
       <div key={`${i}-${round}`} className="flex-1 overflow-y-auto px-6 py-8 animate-in fade-in slide-in-from-right-4 duration-300">
         {i === 0 && (
           <div className="flex h-full flex-col justify-center gap-4">
-            <p className="text-sm uppercase tracking-[0.25em] text-accent">Chatwrap · {wrap.year}</p>
-            <h1 className="font-display text-5xl leading-[1.05]">{wrap.title}</h1>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-butter">Chatwrap · {wrap.year}</p>
+            <h1 className="text-5xl font-bold leading-[1.02] tracking-[-0.03em]">{wrap.title}</h1>
             <p className="text-lg text-stage-foreground/75">{wrap.participants.join(" & ")}</p>
-            <p className="mt-6 text-sm text-stage-foreground/60">Tap next or swipe to begin →</p>
+            <p className="mt-6 font-hand text-2xl text-butter">tap next or swipe to start →</p>
           </div>
         )}
         {card && <WrapCardView card={card} participants={wrap.participants} {...(revealAll ? { revealAll } : {})} />}
         {i === total - 1 && (
           <div className="flex h-full flex-col items-start justify-center gap-4">
-            <h2 className="font-display text-5xl leading-tight">That was {wrap.year}.</h2>
+            <h2 className="text-5xl font-bold leading-[1.02] tracking-[-0.03em]">That was {wrap.year}.</h2>
             <p className="text-lg text-stage-foreground/75">Same time next year?</p>
             <button
               type="button"
@@ -93,7 +93,7 @@ export function WrapPlayer({
           onClick={prev}
           disabled={i === 0}
           aria-label="Previous card"
-          className="inline-flex size-12 items-center justify-center rounded-full bg-stage-foreground/10 disabled:opacity-30"
+          className="inline-flex size-12 items-center justify-center rounded-full bg-stage-foreground/10 transition-transform hover:scale-105 active:scale-95 disabled:opacity-30"
         >
           <ChevronLeft />
         </button>
@@ -105,7 +105,7 @@ export function WrapPlayer({
           onClick={next}
           disabled={i === total - 1}
           aria-label={card?.quiz ? "Next card (skip question)" : "Next card"}
-          className="inline-flex size-12 items-center justify-center rounded-full bg-accent text-accent-foreground disabled:opacity-30"
+          className="inline-flex size-12 items-center justify-center rounded-full bg-butter text-ink transition-transform hover:scale-105 active:scale-95 disabled:opacity-30"
         >
           <ChevronRight />
         </button>
