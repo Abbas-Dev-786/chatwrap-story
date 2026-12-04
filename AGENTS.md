@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Chat exports are parsed and analyzed in the browser only (src/lib/parse-whatsapp.ts, analyze.ts); never send raw chat text to the server. Why: privacy promise shown to users.
+- Only `buildPublished` (src/lib/curate.ts) output is sent to `publishWrap`; it strips evidence, removed quotes and hidden names. Why: recipients must see only the approved version.
+- The `wraps` table has RLS on with no policies; all access goes through server functions in src/lib/wraps.functions.ts using the admin client. Why: links are unlisted and the manage token (stored as SHA-256) is the only credential.
+- No accounts: creators manage a wrap with the secret link /manage/$slug#token. Why: free, sign-in-less tool.

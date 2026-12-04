@@ -1,0 +1,536 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { AlertTriangle, ChevronDown, Eye, FileText, Trash2, Undo2, Upload } from "lucide-react";
+import { SiteHeader } from "@/components/wrap/SiteHeader";
+import { WrapPlayer } from "@/components/wrap/WrapPlayer";
+import { analyze, coverageFor } from "@/lib/analyze";
+import { buildPublished, cardDropReason, newDraft, type Draft } from "@/lib/curate";
+import { saveMyWrap } from "@/lib/my-wraps";
+import { detectDateOrder, parseWhatsApp, yearsIn, type DateOrder, type ParsedMessage } from "@/lib/parse-whatsapp";
+import { SAMPLE_CHAT } from "@/lib/sample-chat";
+import { SECTION_LABELS, SECTION_ORDER, type Card } from "@/lib/wrap-types";
+import { publishWrap } from "@/lib/wraps.functions";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/create")({
+  head: () => ({
+    meta: [
+      { title: "Make your wrap · Chatwrap" },
+      { name: "description", content: "Import a WhatsApp chat export and turn your year into a shareable wrap. Free." },
+      { property: "og:title", content: "Make your wrap · Chatwrap" },
+      { property: "og:description", content: "Import a WhatsApp chat export and turn your year into a shareable wrap." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: CreatePage,
+});
+
+type Step = "import" | "curate" | "preview" | "done";
+const fmt = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—";
+
+function CreatePage() {
+  const [step, setStep] = useState<Step>("import");
+  const [raw, setRaw] = useState<{ name: string; text: string } | null>(null);
+  const [order, setOrder] = useState<DateOrder | null>(null);
+  const [year, setYear] = useState<number | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [published, setPublished] = useState<{ slug: string; manageToken: string } | null>(null);
+
+  const detected = useMemo(() => (raw ? detectDateOrder(raw.text) : null), [raw]);
+  const effectiveOrder: DateOrder | null = detected && detected !== "ambiguous" ? detected : order;
+  const parsed = useMemo(
+    () => (raw && effectiveOrder ? parseWhatsApp(raw.text, effectiveOrder) : null),
+    [raw, effectiveOrder],
+  );
+  const years = useMemo(() => (parsed ? yearsIn(parsed.messages) : []), [parsed]);
+  const chosenYear = year ?? years.find((y) => y.year === 2026)?.year ?? years[0]?.year ?? null;
+  const coverage = parsed && chosenYear ? coverageFor(parsed.messages, chosenYear) : null;
+
+  const loadText = (name: string, text: string) => {
+    setRaw({ name, text });
+    setOrder(null);
+    setYear(null);
+  };
+
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    if (/\.zip$/i.test(f.name)) {
+      toast.error("Please unzip the export first and choose the .txt file inside.");
+      return;
+    }
+    loadText(f.name, await f.text());
+  };
+
+  const generate = (msgs: ParsedMessage[], y: number) => {
+    const content = analyze(msgs, y);
+    if (content.cards.length === 0) {
+      toast.error("We couldn't find readable messages for that year.");
+      return;
+    }
+    content.title = content.participants.length === 2 ? `${content.participants.join(" & ")}'s ${y}` : `Our ${y}`;
+    setDraft(newDraft(content));
+    setStep("curate");
+    window.scrollTo(0, 0);
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <SiteHeader />
+      <main className="mx-auto max-w-3xl px-5 pb-24">
+        <Steps step={step} />
+
+        {step === "import" && (
+          <section className="space-y-6">
+            <div>
+              <h1 className="font-display text-4xl text-foreground">Bring one conversation</h1>
+              <p className="mt-2 text-muted-foreground">
+                Export a chat from WhatsApp <b>without media</b> and choose the .txt file. It's read right here in your
+                browser — nothing is uploaded.
+              </p>
+            </div>
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-border bg-card px-6 py-12 text-center hover:border-accent">
+              <Upload className="text-accent" />
+              <span className="font-medium text-foreground">{raw ? raw.name : "Choose your WhatsApp export (.txt)"}</span>
+              <span className="text-sm text-muted-foreground">Text only. Photos, voice notes and videos aren't included.</span>
+              <input
+                type="file"
+                accept=".txt,text/plain"
+                className="sr-only"
+                aria-label="WhatsApp chat export file"
+                onChange={(e) => onFile(e.target.files?.[0])}
+              />
+            </label>
+            {!raw && (
+              <button type="button" onClick={() => loadText("Sample chat (Maya & Dev)", SAMPLE_CHAT)} className="text-sm font-medium text-accent underline underline-offset-4">
+                No export handy? Try a sample chat
+              </button>
+            )}
+
+            {raw && detected === "ambiguous" && (
+              <div className="rounded-2xl border border-border bg-card p-5">
+                <p className="font-medium text-foreground">How are dates written in this chat?</p>
+                <p className="text-sm text-muted-foreground">We couldn't tell from the file. Pick the one that matches your phone.</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {(["dmy", "mdy"] as const).map((o) => (
+                    <button
+                      key={o}
+                      type="button"
+                      onClick={() => setOrder(o)}
+                      className={cn("rounded-full border px-4 py-2 text-sm", order === o ? "border-accent bg-accent text-accent-foreground" : "border-border")}
+                    >
+                      {o === "dmy" ? "Day / Month (31/12)" : "Month / Day (12/31)"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {parsed && parsed.messages.length === 0 && (
+              <div className="flex gap-3 rounded-2xl border border-destructive/40 bg-destructive/5 p-5 text-foreground">
+                <AlertTriangle className="shrink-0 text-destructive" />
+                <div>
+                  <p className="font-medium">We couldn't read any messages from this file.</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    In WhatsApp, open the chat, tap the name (or ⋮ → More), choose <b>Export chat → Without media</b>, then
+                    pick the .txt file. If it came as a .zip, unzip it first.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {parsed && years.length > 0 && coverage && chosenYear && (
+              <div className="space-y-5 rounded-3xl border border-border bg-card p-6">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm text-muted-foreground">Year:</span>
+                  {years.map((y) => (
+                    <button
+                      key={y.year}
+                      type="button"
+                      onClick={() => setYear(y.year)}
+                      className={cn(
+                        "rounded-full border px-3 py-1.5 text-sm",
+                        y.year === chosenYear ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground",
+                      )}
+                    >
+                      {y.year}
+                    </button>
+                  ))}
+                </div>
+                <dl className="grid gap-4 sm:grid-cols-3">
+                  <Fact label="Readable messages" value={coverage.readable.toLocaleString()} />
+                  <Fact label="Covers" value={`${fmt(coverage.firstDate)} – ${fmt(coverage.lastDate)}`} />
+                  <Fact label="People" value={coverage.participants.join(", ")} />
+                </dl>
+                {(coverage.media > 0 || parsed.skippedLines > 0) && (
+                  <p className="text-sm text-muted-foreground">
+                    {coverage.media > 0 && `${coverage.media} photo/media placeholders aren't counted. `}
+                    {parsed.skippedLines > 0 && `${parsed.skippedLines} lines couldn't be read and were skipped.`}
+                  </p>
+                )}
+                <p className="text-sm text-muted-foreground">
+                  Wrong chat, or are messages missing? Exports can be incomplete — choose another file anytime.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => generate(parsed.messages, chosenYear)}
+                  className="w-full rounded-full bg-primary py-3.5 font-medium text-primary-foreground hover:bg-primary/90"
+                >
+                  Find our moments
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+
+        {step === "curate" && draft && (
+          <Curate draft={draft} setDraft={setDraft} onBack={() => setStep("import")} onPreview={() => { setStep("preview"); window.scrollTo(0, 0); }} />
+        )}
+
+        {step === "preview" && draft && (
+          <PreviewAndPublish
+            draft={draft}
+            onBack={() => setStep("curate")}
+            onPublished={(r) => {
+              setPublished(r);
+              setStep("done");
+            }}
+          />
+        )}
+
+        {step === "done" && published && <Done {...published} />}
+      </main>
+    </div>
+  );
+}
+
+function Steps({ step }: { step: Step }) {
+  const all: [Step, string][] = [["import", "Import"], ["curate", "Curate"], ["preview", "Preview & share"]];
+  const idx = step === "done" ? 3 : all.findIndex(([s]) => s === step);
+  return (
+    <ol className="mb-8 flex gap-2 text-sm">
+      {all.map(([s, label], i) => (
+        <li key={s} className={cn("flex-1 border-t-4 pt-2", i <= idx ? "border-accent text-foreground" : "border-border text-muted-foreground")}>
+          {label}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs uppercase tracking-wider text-muted-foreground">{label}</dt>
+      <dd className="mt-1 break-words font-medium text-foreground">{value}</dd>
+    </div>
+  );
+}
+
+function Curate({
+  draft,
+  setDraft,
+  onBack,
+  onPreview,
+}: {
+  draft: Draft;
+  setDraft: (d: Draft) => void;
+  onBack: () => void;
+  onPreview: () => void;
+}) {
+  const sections = SECTION_ORDER.map((s) => ({ s, cards: draft.content.cards.filter((c) => c.section === s) })).filter(
+    (x) => x.cards.length > 0,
+  );
+  const missing = SECTION_ORDER.filter((s) => !sections.some((x) => x.s === s));
+  const live = draft.content.cards.filter((c) => !cardDropReason(c, draft)).length;
+
+  return (
+    <section className="space-y-8">
+      <div>
+        <h1 className="font-display text-4xl text-foreground">Pick what goes in</h1>
+        <p className="mt-2 text-muted-foreground">Nothing here is shared yet. Edit, hide names, or remove anything.</p>
+      </div>
+
+      <div className="rounded-3xl border border-border bg-card p-6">
+        <label className="text-sm font-medium text-foreground" htmlFor="wrap-title">Wrap title</label>
+        <input
+          id="wrap-title"
+          value={draft.content.title}
+          onChange={(e) => setDraft({ ...draft, content: { ...draft.content, title: e.target.value } })}
+          className="mt-2 w-full rounded-xl border border-input bg-background px-4 py-2.5 text-foreground"
+        />
+        <p className="mt-5 text-sm font-medium text-foreground">Names</p>
+        <div className="mt-2 space-y-2">
+          {draft.content.participants.map((p, i) => {
+            const hidden = p in draft.aliases;
+            return (
+              <div key={p} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex">
+                <span className="min-w-0 truncate text-foreground sm:w-40">{p}</span>
+                {hidden && (
+                  <input
+                    aria-label={`Show ${p} as`}
+                    value={draft.aliases[p] ?? ""}
+                    onChange={(e) => setDraft({ ...draft, aliases: { ...draft.aliases, [p]: e.target.value } })}
+                    className="col-span-2 rounded-lg border border-input bg-background px-3 py-1.5 text-sm sm:order-none sm:flex-1"
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = { ...draft.aliases };
+                    if (hidden) delete next[p];
+                    else next[p] = `Person ${i + 1}`;
+                    setDraft({ ...draft, aliases: next });
+                  }}
+                  className="shrink-0 rounded-full border border-border px-3 py-1 text-sm text-foreground sm:ml-auto"
+                >
+                  {hidden ? "Show name" : "Hide name"}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        {Object.keys(draft.aliases).length > 0 && (
+          <p className="mt-2 text-xs text-muted-foreground">Hidden names are replaced in quotes, captions and quiz answers too.</p>
+        )}
+      </div>
+
+      {sections.map(({ s, cards }) => (
+        <div key={s}>
+          <h2 className="mb-3 font-display text-2xl text-foreground">{SECTION_LABELS[s]}</h2>
+          <div className="space-y-4">
+            {cards.map((c) => (
+              <CardEditor key={c.id} card={c} draft={draft} setDraft={setDraft} />
+            ))}
+          </div>
+        </div>
+      ))}
+      {missing.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Skipped (not enough in the chat to back them up): {missing.map((m) => SECTION_LABELS[m]).join(", ")}.
+        </p>
+      )}
+
+      <div className="sticky bottom-4 flex gap-3 rounded-full border border-border bg-card/95 p-2 shadow-lg backdrop-blur">
+        <button type="button" onClick={onBack} className="rounded-full px-5 py-3 text-foreground">Back</button>
+        <button
+          type="button"
+          disabled={live === 0}
+          onClick={onPreview}
+          className="flex-1 rounded-full bg-primary py-3 font-medium text-primary-foreground disabled:opacity-40"
+        >
+          Preview as recipient ({live} cards)
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function CardEditor({ card, draft, setDraft }: { card: Card; draft: Draft; setDraft: (d: Draft) => void }) {
+  const [showEvidence, setShowEvidence] = useState(false);
+  const reason = cardDropReason(card, draft);
+  const removed = draft.removedCards.includes(card.id);
+  const edit = draft.edits[card.id] ?? {};
+  const setEdit = (patch: { title?: string; caption?: string }) =>
+    setDraft({ ...draft, edits: { ...draft.edits, [card.id]: { ...edit, ...patch } } });
+  const toggleQuote = (id: string) =>
+    setDraft({
+      ...draft,
+      removedQuotes: draft.removedQuotes.includes(id)
+        ? draft.removedQuotes.filter((x) => x !== id)
+        : [...draft.removedQuotes, id],
+    });
+
+  return (
+    <article data-testid="card-editor" className={cn("rounded-3xl border border-border bg-card p-5", reason && "opacity-60")}>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+        <div className="min-w-0 space-y-2">
+          {card.section === "quiz" && card.quiz ? (
+            <p className="font-display text-lg text-foreground">{card.quiz.question}</p>
+          ) : (
+            <input
+              aria-label="Card title"
+              value={edit.title ?? card.title}
+              onChange={(e) => setEdit({ title: e.target.value })}
+              className="w-full rounded-lg border border-transparent bg-transparent px-1 font-display text-xl text-foreground hover:border-input focus:border-input"
+            />
+          )}
+          {card.section !== "quiz" && (
+            <textarea
+              aria-label="Caption"
+              rows={2}
+              value={edit.caption ?? card.caption}
+              onChange={(e) => setEdit({ caption: e.target.value })}
+              className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
+            />
+          )}
+          {card.quiz && (
+            <p className="text-sm text-muted-foreground">
+              Choices: {card.quiz.choices.join(" · ")} — answer: <b>{card.quiz.choices[card.quiz.answerIndex]}</b>
+            </p>
+          )}
+          {card.stat && (
+            <p className="text-sm text-muted-foreground">
+              {card.stat.totalMessages} messages over {card.stat.activeDays} days · busiest {card.stat.busiestDate}
+              {card.stat.busiestTie ? " (tied)" : ""} with {card.stat.busiestCount}
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            setDraft({
+              ...draft,
+              removedCards: removed ? draft.removedCards.filter((x) => x !== card.id) : [...draft.removedCards, card.id],
+            })
+          }
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border px-3 py-1.5 text-sm text-foreground"
+        >
+          {removed ? <><Undo2 className="size-4" /> Restore</> : <><Trash2 className="size-4" /> Remove card</>}
+        </button>
+      </div>
+
+      {card.quotes.length > 0 && (
+        <ul className="mt-4 space-y-2">
+          {card.quotes.map((q) => {
+            const qRemoved = draft.removedQuotes.includes(q.id);
+            return (
+              <li key={q.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 rounded-xl bg-muted px-3 py-2">
+                <div className={cn("min-w-0", qRemoved && "line-through opacity-50")}>
+                  <p className="whitespace-pre-wrap text-sm text-foreground">{q.text}</p>
+                  <p className="text-xs text-muted-foreground">{q.author} · {fmt(q.date)}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => toggleQuote(q.id)}
+                  aria-label={qRemoved ? "Restore quote" : "Remove quote"}
+                  className="shrink-0 text-xs font-medium text-accent"
+                >
+                  {qRemoved ? "Restore" : "Remove quote"}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {card.evidence && card.evidence.length > 0 && (
+        <div className="mt-3">
+          <button type="button" onClick={() => setShowEvidence((v) => !v)} className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+            <FileText className="size-4" /> Busiest day's messages (private)
+            <ChevronDown className={cn("size-4 transition-transform", showEvidence && "rotate-180")} />
+          </button>
+          {showEvidence && (
+            <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto rounded-xl bg-muted p-3 text-sm">
+              {card.evidence.map((q) => (
+                <li key={q.id} className="text-foreground">
+                  <b>{q.author}:</b> {q.text}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {reason && !removed && (
+        <p className="mt-3 inline-flex items-center gap-1 text-sm text-destructive">
+          <AlertTriangle className="size-4" /> Won't be shared: {reason.toLowerCase()}.
+        </p>
+      )}
+    </article>
+  );
+}
+
+function PreviewAndPublish({
+  draft,
+  onBack,
+  onPublished,
+}: {
+  draft: Draft;
+  onBack: () => void;
+  onPublished: (r: { slug: string; manageToken: string }) => void;
+}) {
+  const content = useMemo(() => buildPublished(draft), [draft]);
+  const [ack, setAck] = useState(false);
+  const publish = useServerFn(publishWrap);
+  const m = useMutation({
+    mutationFn: () => publish({ data: { content } }),
+    onSuccess: (r) => {
+      saveMyWrap({ slug: r.slug, token: r.manageToken, title: content.title, createdAt: new Date().toISOString() });
+      onPublished(r);
+    },
+    onError: () => toast.error("Publishing didn't finish. Your edits are safe — try again."),
+  });
+
+  return (
+    <section className="space-y-6">
+      <div>
+        <h1 className="font-display text-4xl text-foreground">This is what they'll see</h1>
+        <p className="mt-2 text-muted-foreground">
+          <Eye className="mr-1 inline size-4" /> Quiz answers are shown here so you can check them. Recipients guess first.
+        </p>
+      </div>
+      <div className="mx-auto max-w-sm">
+        <WrapPlayer wrap={content} revealAll className="h-[640px] shadow-2xl" />
+      </div>
+      <div className="space-y-4 rounded-3xl border border-border bg-card p-6">
+        <label className="flex items-start gap-3 text-sm text-foreground">
+          <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="mt-1 size-4 accent-[var(--accent)]" />
+          I understand anyone who has or is forwarded the link can view this wrap. Only these {content.cards.length} cards are
+          saved — not my chat.
+        </label>
+        <div className="flex gap-3">
+          <button type="button" onClick={onBack} className="rounded-full border border-border px-5 py-3 text-foreground">
+            Keep editing
+          </button>
+          <button
+            type="button"
+            disabled={!ack || m.isPending}
+            onClick={() => m.mutate()}
+            className="flex-1 rounded-full bg-primary py-3 font-medium text-primary-foreground disabled:opacity-40"
+          >
+            {m.isPending ? "Publishing…" : m.isError ? "Try publishing again" : "Publish & get link"}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Done({ slug, manageToken }: { slug: string; manageToken: string }) {
+  const origin = window.location.origin;
+  const view = `${origin}/w/${slug}`;
+  const manage = `${origin}/manage/${slug}#${manageToken}`;
+  const copy = (t: string) => navigator.clipboard.writeText(t).then(() => toast.success("Copied"));
+  return (
+    <section className="space-y-6">
+      <h1 className="font-display text-5xl text-foreground">Your wrap is live 🎉</h1>
+      <LinkBox label="Share link — send this to them" value={view} onCopy={() => copy(view)} />
+      <LinkBox label="Your private management link — keep this to turn the link off later" value={manage} onCopy={() => copy(manage)} />
+      <div className="flex flex-wrap gap-3">
+        <Link to="/w/$slug" params={{ slug }} className="rounded-full bg-primary px-6 py-3 font-medium text-primary-foreground">
+          Open wrap
+        </Link>
+        <Link to="/" className="rounded-full border border-border px-6 py-3 text-foreground">Home</Link>
+      </div>
+    </section>
+  );
+}
+
+function LinkBox({ label, value, onCopy }: { label: string; value: string; onCopy: () => void }) {
+  return (
+    <div className="rounded-2xl border border-border bg-card p-4">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+        <code className="truncate text-sm text-foreground">{value}</code>
+        <button type="button" onClick={onCopy} className="shrink-0 rounded-full bg-accent px-4 py-2 text-sm font-medium text-accent-foreground">
+          Copy
+        </button>
+      </div>
+    </div>
+  );
+}
