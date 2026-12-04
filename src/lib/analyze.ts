@@ -141,7 +141,7 @@ export function analyze(all: ParsedMessage[], year: number): WrapContent {
       id: cid("remember"),
       section: "remember",
       title: `The ${topic.charAt(0).toUpperCase() + topic.slice(1)} plan`,
-      caption: "From an idea to the real thing.",
+      caption: "and then it actually happened.",
       quotes: [toQuote(p), toQuote(later)],
     });
   }
@@ -193,7 +193,7 @@ export function analyze(all: ParsedMessage[], year: number): WrapContent {
       title: `“${c.w}”`,
       phrase: c.w,
       phraseCount: c.count,
-      caption: `A word that kept coming back. Edit this into your own definition.`,
+      caption: "kept turning up, all year long.",
       quotes: examples.map(toQuote),
     });
   }
@@ -299,7 +299,7 @@ export function analyze(all: ParsedMessage[], year: number): WrapContent {
       id: cid("little"),
       section: "little",
       title: "Before and after",
-      caption: "Words of encouragement, and the question that came after.",
+      caption: "a nudge before, a check-in after.",
       quotes: [toQuote(m), toQuote(follow)],
     });
   }

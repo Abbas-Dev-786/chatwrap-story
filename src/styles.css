@@ -74,6 +74,13 @@
   --color-sage: var(--sage);
   --color-mint: var(--mint);
   --color-blush: var(--blush);
+  --color-flame: var(--flame);
+  --color-cream: var(--cream);
+  --color-midnight: var(--midnight);
+  --color-pink: var(--pink);
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-numeric: "Archivo Black", "Instrument Sans", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --shadow-paper: var(--shadow-paper);
   --shadow-lift: var(--shadow-lift);
   --font-display: "Instrument Sans", system-ui, sans-serif;
@@ -100,6 +107,10 @@
   --sage: oklch(0.73 0.05 145);
   --mint: oklch(0.92 0.03 140);
   --blush: oklch(0.9 0.04 35);
+  --flame: oklch(0.62 0.19 33);
+  --cream: oklch(0.97 0.02 75);
+  --midnight: oklch(0.27 0.05 275);
+  --pink: oklch(0.84 0.07 20);
 
   --background: var(--board);
   --foreground: var(--ink);
@@ -297,3 +308,21 @@ body {
   background-image: radial-gradient(color-mix(in oklab, var(--board) 9%, transparent) 1px, transparent 1.3px);
   background-size: 22px 22px;
 }
+
+/* Story card paper grain */
+@utility grain {
+  background-image:
+    radial-gradient(color-mix(in oklab, white 6%, transparent) 1px, transparent 1px),
+    radial-gradient(color-mix(in oklab, black 10%, transparent) 1px, transparent 1px);
+  background-size: 3px 3px, 5px 5px;
+  background-position: 0 0, 1px 2px;
+}
+@keyframes bar-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@utility bar-fill {
+  transform-origin: left;
+  animation: bar-fill 0.7s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+@utility pop-in { animation: pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@utility rise-in { animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--d, 0ms); }

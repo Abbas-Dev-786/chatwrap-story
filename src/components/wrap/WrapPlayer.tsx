@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import type { WrapContent } from "@/lib/wrap-types";
-import { WrapCardView } from "./WrapCardView";
+import { CardSlide, CoverSlide, EndSlide, THEME, type SlideTheme } from "./StorySlides";
 import { cn } from "@/lib/utils";
 
 export function WrapPlayer({
@@ -13,20 +12,25 @@ export function WrapPlayer({
   revealAll?: boolean;
   className?: string;
 }) {
-  // slide 0 is the cover, last slide is the ending
+  // slide 0 is the cover, the last slide is the ending
   const total = wrap.cards.length + 2;
   const [i, setI] = useState(0);
   const [round, setRound] = useState(0);
   const next = useCallback(() => setI((v) => Math.min(total - 1, v + 1)), [total]);
   const prev = useCallback(() => setI((v) => Math.max(0, v - 1)), []);
   const root = useRef<HTMLDivElement>(null);
-  const touch = useRef<number | null>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+
+  const quizIds = useMemo(() => wrap.cards.filter((c) => c.quiz).map((c) => c.id), [wrap.cards]);
 
   useEffect(() => {
     const el = root.current;
     if (!el) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") next();
+      if (e.key === "ArrowRight" || e.key === " ") {
+        e.preventDefault();
+        next();
+      }
       if (e.key === "ArrowLeft") prev();
     };
     el.addEventListener("keydown", onKey);
@@ -34,81 +38,125 @@ export function WrapPlayer({
   }, [next, prev]);
 
   const card = i > 0 && i <= wrap.cards.length ? wrap.cards[i - 1] : undefined;
+  const themeKey: SlideTheme = i === 0 ? "cover" : card ? (card.quiz ? "quiz" : card.section) : "end";
+  const t = THEME[themeKey];
+
+  // Story-style tap zones: left third goes back, the rest goes forward. Ignore taps on controls.
+  const onTap = (e: MouseEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest("button, a, input, textarea")) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    if (e.clientX - r.left < r.width / 3) prev();
+    else next();
+  };
 
   return (
     <div
       ref={root}
       tabIndex={0}
-      aria-label="Wrap player. Use left and right arrow keys to move between cards."
+      role="region"
+      aria-roledescription="story"
+      aria-label={`${wrap.title}. Card ${i + 1} of ${total}. Use the arrow keys or tap to move.`}
       className={cn(
-        "dots-dark relative flex flex-col overflow-hidden rounded-[1.75rem] bg-stage text-stage-foreground outline-hidden focus-visible:ring-3 focus-visible:ring-ring",
+        "grain relative flex select-none flex-col overflow-hidden rounded-[1.75rem] outline-hidden transition-colors duration-500 focus-visible:ring-3 focus-visible:ring-butter",
+        t.bg,
+        t.fg,
         className,
       )}
-      onTouchStart={(e) => (touch.current = e.touches[0]?.clientX ?? null)}
+      onTouchStart={(e) => {
+        const p = e.touches[0];
+        touch.current = p ? { x: p.clientX, y: p.clientY } : null;
+      }}
       onTouchEnd={(e) => {
-        const start = touch.current;
-        const end = e.changedTouches[0]?.clientX;
-        if (start == null || end == null) return;
-        if (start - end > 50) next();
-        if (end - start > 50) prev();
+        const s = touch.current;
+        const p = e.changedTouches[0];
+        if (!s || !p) return;
+        const dx = p.clientX - s.x;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(p.clientY - s.y)) {
+          e.preventDefault();
+          if (dx < 0) next();
+          else prev();
+        }
       }}
     >
-      <div className="flex gap-1 px-5 pt-5">
-        {Array.from({ length: total }).map((_, k) => (
-          <div key={k} className={cn("h-1 flex-1 rounded-full", k <= i ? "bg-butter" : "bg-stage-foreground/20")} />
-        ))}
+      {/* progress */}
+      <div className="relative z-10 px-4 pt-3">
+        <div className="flex gap-1" aria-hidden>
+          {Array.from({ length: total }).map((_, k) => (
+            <div key={k} className="h-[3px] flex-1 overflow-hidden rounded-full bg-current/25">
+              {k < i && <div className="h-full w-full rounded-full bg-current" />}
+              {k === i && <div key={`${i}-${round}`} className="bar-fill h-full w-full rounded-full bg-current" />}
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 truncate text-[13px] font-semibold tracking-tight opacity-90">
+          {wrap.participants.join(" & ")} · {wrap.year}
+        </p>
       </div>
 
-      <div key={`${i}-${round}`} className="flex-1 overflow-y-auto px-6 py-8 animate-in fade-in slide-in-from-right-4 duration-300">
-        {i === 0 && (
-          <div className="flex h-full flex-col justify-center gap-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-butter">Chatwrap · {wrap.year}</p>
-            <h1 className="text-5xl font-bold leading-[1.02] tracking-[-0.03em]">{wrap.title}</h1>
-            <p className="text-lg text-stage-foreground/75">{wrap.participants.join(" & ")}</p>
-            <p className="mt-6 font-hand text-2xl text-butter">tap next or swipe to start →</p>
-          </div>
+      {/* slide */}
+      <div
+        key={`${i}-${round}`}
+        onClick={onTap}
+        className="relative flex-1 cursor-pointer overflow-y-auto px-6 pb-4 pt-6 [scrollbar-width:none]"
+      >
+        {i === 0 && <CoverSlide title={wrap.title} year={wrap.year} people={wrap.participants} />}
+        {card && (
+          <CardSlide
+            card={card}
+            people={wrap.participants}
+            quizNumber={quizIds.indexOf(card.id) + 1}
+            quizTotal={quizIds.length}
+            {...(revealAll ? { revealAll } : {})}
+          />
         )}
-        {card && <WrapCardView card={card} participants={wrap.participants} {...(revealAll ? { revealAll } : {})} />}
         {i === total - 1 && (
-          <div className="flex h-full flex-col items-start justify-center gap-4">
-            <h2 className="text-5xl font-bold leading-[1.02] tracking-[-0.03em]">That was {wrap.year}.</h2>
-            <p className="text-lg text-stage-foreground/75">Same time next year?</p>
+          <EndSlide
+            year={wrap.year}
+            onReplay={() => {
+              setI(0);
+              setRound((r) => r + 1);
+            }}
+          />
+        )}
+      </div>
+
+      {/* controls */}
+      <div className="relative z-10 flex items-center justify-between px-5 pb-5 pt-2">
+        {card?.quiz ? (
+          <button type="button" onClick={next} className="text-base underline underline-offset-4 opacity-80 hover:opacity-100">
+            skip
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={prev}
+            disabled={i === 0}
+            aria-label="Previous card"
+            className="text-base underline underline-offset-4 opacity-70 hover:opacity-100 disabled:invisible"
+          >
+            ← back
+          </button>
+        )}
+        {i < total - 1 &&
+          (card?.quiz ? (
             <button
               type="button"
-              onClick={() => {
-                setI(0);
-                setRound((r) => r + 1);
-              }}
-              className="mt-4 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 font-medium text-accent-foreground"
+              onClick={next}
+              aria-label="Next card"
+              className="rounded-full bg-cream px-7 py-3.5 text-lg font-semibold text-flame transition-transform hover:-rotate-2 active:scale-95"
             >
-              <RotateCcw className="size-4" /> Replay
+              next →
             </button>
-          </div>
-        )}
-      </div>
-
-      <div className="flex items-center justify-between px-5 pb-5">
-        <button
-          type="button"
-          onClick={prev}
-          disabled={i === 0}
-          aria-label="Previous card"
-          className="inline-flex size-12 items-center justify-center rounded-full bg-stage-foreground/10 transition-transform hover:scale-105 active:scale-95 disabled:opacity-30"
-        >
-          <ChevronLeft />
-        </button>
-        <span className="text-xs text-stage-foreground/60 tabular-nums">
-          {i + 1} / {total}
-        </span>
-        <button
-          type="button"
-          onClick={next}
-          disabled={i === total - 1}
-          aria-label={card?.quiz ? "Next card (skip question)" : "Next card"}
-          className="inline-flex size-12 items-center justify-center rounded-full bg-butter text-ink transition-transform hover:scale-105 active:scale-95 disabled:opacity-30"
-        >
-          <ChevronRight />
-        </button>
+          ) : (
+            <button
+              type="button"
+              onClick={next}
+              aria-label="Next card"
+              className={cn("font-hand text-[24px] font-bold transition-transform hover:translate-x-1", t.hand)}
+            >
+              {i === 0 ? "tap to open →" : "tap to keep going →"}
+            </button>
+          ))}
       </div>
     </div>
   );
