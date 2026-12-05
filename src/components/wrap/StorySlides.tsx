@@ -235,20 +235,39 @@ export function CoverSlide({
   title,
   year,
   people,
+  to,
+  from,
+  note,
 }: {
   title: string;
   year: number;
   people: string[];
+  to?: string | undefined;
+  from?: string | undefined;
+  note?: string | undefined;
 }) {
   const idx = title.lastIndexOf(String(year));
   const head = idx >= 0 ? title.slice(0, idx) : title;
   const tail = idx >= 0 ? title.slice(idx) : "";
   return (
     <div className="flex h-full flex-col justify-center">
-      <Hand className="text-flame -rotate-3 w-max" delay={100}>
-        someone made you
-        <br />a little something.
-      </Hand>
+      {to || from ? (
+        <div
+          className="gift-tag relative w-fit max-w-full -rotate-2 rounded-lg bg-cream px-5 pb-4 pt-5 text-ink shadow-paper"
+          style={d(80)}
+        >
+          <span aria-hidden className="absolute -top-2.5 left-6 h-5 w-16 rotate-[-4deg] bg-butter/80" />
+          <p className="font-mono text-[11px] uppercase tracking-wider opacity-60">gift tag</p>
+          {to && <p className="mt-1 break-words font-hand text-[30px] leading-none">for {to}</p>}
+          {from && <p className="mt-1 break-words font-hand text-[22px] leading-tight opacity-80">from {from}</p>}
+          {note && <p className="mt-3 max-w-[26ch] break-words text-[15px] leading-snug">{note}</p>}
+        </div>
+      ) : (
+        <Hand className="text-flame -rotate-3 w-max" delay={100}>
+          someone made you
+          <br />a little something.
+        </Hand>
+      )}
       <h1
         className="rise-in mt-8 break-words [overflow-wrap:anywhere] font-serif text-[48px] sm:text-[56px] font-extrabold leading-[0.92]"
         style={d(250)}
@@ -266,7 +285,15 @@ export function CoverSlide({
   );
 }
 
-export function EndSlide({ year, onReplay }: { year: number; onReplay: () => void }) {
+export function EndSlide({
+  year,
+  from,
+  onReplay,
+}: {
+  year: number;
+  from?: string | undefined;
+  onReplay: () => void;
+}) {
   return (
     <div className="flex h-full flex-col justify-center">
       <h2 className="rise-in font-numeric text-[64px] leading-[0.88] tracking-[-0.05em]">
@@ -275,16 +302,25 @@ export function EndSlide({ year, onReplay }: { year: number; onReplay: () => voi
         {year}.
       </h2>
       <Hand className="mt-6 -rotate-2 text-butter" delay={250}>
-        same time next year?
+        {from ? `made for you by ${from}.` : "same time next year?"}
       </Hand>
+      <div className="mt-10 flex flex-wrap items-center gap-3">
       <button
         type="button"
         onClick={onReplay}
-        className="pop-in mt-10 w-fit rounded-full bg-cream px-6 py-3.5 font-semibold text-ink transition-transform hover:-rotate-2 active:scale-95"
+        className="pop-in w-fit rounded-full bg-cream px-6 py-3.5 font-semibold text-ink transition-transform hover:-rotate-2 active:scale-95"
         style={d(450)}
       >
         ↺ play it again
       </button>
+      <a
+        href="/create"
+        className="pop-in w-fit rounded-full border-2 border-current px-6 py-3 font-semibold transition-transform hover:rotate-2 active:scale-95"
+        style={d(550)}
+      >
+        make one back →
+      </a>
+      </div>
     </div>
   );
 }

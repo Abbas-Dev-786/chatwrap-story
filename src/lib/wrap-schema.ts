@@ -66,6 +66,9 @@ export const wrapSchema = z
     year: z.number().int(),
     participants: z.array(z.string().max(80)).max(60),
     cards: z.array(card).min(1).max(40),
+    recipientName: z.string().trim().max(60).optional(),
+    senderName: z.string().trim().max(60).optional(),
+    senderNote: z.string().trim().max(280).optional(),
   })
   .superRefine((value, ctx) => {
     if (new Set(value.cards.map((item) => item.id)).size !== value.cards.length)

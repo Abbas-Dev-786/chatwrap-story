@@ -57,4 +57,8 @@ export interface WrapContent {
   year: number;
   participants: string[];
   cards: Card[];
+  /** Optional gift tag: who it's for, who made it, a short note */
+  recipientName?: string | undefined;
+  senderName?: string | undefined;
+  senderNote?: string | undefined;
 }

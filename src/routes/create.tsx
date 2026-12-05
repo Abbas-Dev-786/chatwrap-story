@@ -377,6 +377,44 @@ function Curate({
           }
           className="mt-2 w-full rounded-xl border border-input bg-background px-4 py-2.5 text-foreground"
         />
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          {(
+            [
+              ["recipientName", "Who's it for?", "their name, or a nickname", 60],
+              ["senderName", "From", "you", 60],
+            ] as const
+          ).map(([key, label, ph, max]) => (
+            <div key={key}>
+              <label className="text-sm font-medium text-foreground" htmlFor={`gift-${key}`}>
+                {label} <span className="font-normal text-muted-foreground">(optional)</span>
+              </label>
+              <input
+                id={`gift-${key}`}
+                maxLength={max}
+                placeholder={ph}
+                value={draft.content[key] ?? ""}
+                onChange={(e) =>
+                  setDraft({ ...draft, content: { ...draft.content, [key]: e.target.value } })
+                }
+                className="mt-2 w-full rounded-xl border border-input bg-background px-4 py-2.5 text-foreground"
+              />
+            </div>
+          ))}
+        </div>
+        <label className="mt-4 block text-sm font-medium text-foreground" htmlFor="gift-note">
+          A note on the tag <span className="font-normal text-muted-foreground">(optional)</span>
+        </label>
+        <textarea
+          id="gift-note"
+          maxLength={280}
+          rows={2}
+          placeholder="no need to be long"
+          value={draft.content.senderNote ?? ""}
+          onChange={(e) =>
+            setDraft({ ...draft, content: { ...draft.content, senderNote: e.target.value } })
+          }
+          className="mt-2 w-full rounded-xl border border-input bg-background px-4 py-2.5 text-foreground"
+        />
         <p className="mt-5 text-sm font-medium text-foreground">Names</p>
         <div className="mt-2 space-y-2">
           {draft.content.participants.map((p, i) => {
@@ -693,10 +731,10 @@ function PreviewAndPublish({
             className="flex-1 press rounded-full bg-primary py-3 font-medium text-primary-foreground disabled:opacity-40"
           >
             {m.isPending
-              ? "Publishing…"
+              ? "Wrapping…"
               : m.isError
                 ? "Try publishing again"
-                : "Publish & get link"}
+                : "Wrap it up & get the link"}
           </button>
         </div>
       </div>
@@ -708,6 +746,7 @@ function Done({ slug, manageToken }: { slug: string; manageToken: string }) {
   const origin = window.location.origin;
   const view = `${origin}/w/${slug}`;
   const manage = `${origin}/manage/${slug}#${manageToken}`;
+  const message = `I made you something. Open it when you have a minute: ${view}`;
   const copy = async (t: string) => {
     try {
       await navigator.clipboard.writeText(t);
@@ -719,14 +758,25 @@ function Done({ slug, manageToken }: { slug: string; manageToken: string }) {
   return (
     <section className="space-y-6">
       <h1 className="text-5xl font-bold tracking-[-0.02em] text-foreground">
-        Your wrap is live 🎉
+        It's wrapped.
       </h1>
-      <LinkBox label="Share link — send this to them" value={view} onCopy={() => copy(view)} />
+      <LinkBox label="Send this to them" value={view} onCopy={() => copy(view)} />
       <LinkBox
-        label="Your private management link — keep this to turn the link off later"
+        label="Keep this one for you (it lets you turn it off)"
         value={manage}
         onCopy={() => copy(manage)}
       />
+      <div className="rounded-2xl border border-border bg-card p-4">
+        <p className="text-sm text-muted-foreground">A message to send with it</p>
+        <p className="mt-2 break-words text-foreground">{message}</p>
+        <button
+          type="button"
+          onClick={() => copy(message)}
+          className="press mt-3 rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground"
+        >
+          Copy message
+        </button>
+      </div>
       <div className="flex flex-wrap gap-3">
         <Link
           to="/w/$slug"

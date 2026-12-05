@@ -13,13 +13,13 @@ const wrapQuery = (slug: string) =>
 
 export const Route = createFileRoute("/w/$slug")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(wrapQuery(params.slug)),
-  head: ({ loaderData }) => ({
+  head: () => ({
     meta: [
-      { title: loaderData ? `${loaderData.title} · Chatwrap` : "Chatwrap" },
-      { name: "description", content: "Someone made you a wrap of your year in messages." },
+      { title: "Someone made you a Chatwrap" },
+      { name: "description", content: "Open it, it's your year together." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: loaderData ? loaderData.title : "A Chatwrap for you" },
-      { property: "og:description", content: "Someone made you a wrap of your year in messages." },
+      { property: "og:title", content: "Someone made you a Chatwrap" },
+      { property: "og:description", content: "Open it, it's your year together." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

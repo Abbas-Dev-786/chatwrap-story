@@ -112,7 +112,14 @@ export function WrapPlayer({
         onClick={onTap}
         className="relative flex-1 cursor-pointer overflow-y-auto px-6 pb-4 pt-6 [scrollbar-width:none]"
       >
-        {i === 0 && <CoverSlide title={wrap.title} year={wrap.year} people={wrap.participants} />}
+        {i === 0 && <CoverSlide
+            title={wrap.title}
+            year={wrap.year}
+            people={wrap.participants}
+            to={wrap.recipientName}
+            from={wrap.senderName}
+            note={wrap.senderNote}
+          />}
         {card && (
           <CardSlide
             card={card}
@@ -125,6 +132,7 @@ export function WrapPlayer({
         {i === total - 1 && (
           <EndSlide
             year={wrap.year}
+            from={wrap.senderName}
             onReplay={() => {
               setI(0);
               setRound((r) => r + 1);
@@ -174,7 +182,7 @@ export function WrapPlayer({
                 t.hand,
               )}
             >
-              {i === 0 ? "tap to open →" : "tap to keep going →"}
+              {i === 0 ? "tap to unwrap →" : "tap to keep going →"}
             </button>
           ))}
       </div>

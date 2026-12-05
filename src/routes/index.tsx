@@ -12,13 +12,13 @@ const POLAROID = "https://assets.lovable.dev/chat-visuals/photos/400/16079604021
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Chatwrap — your year was in the chat the whole time" },
+      { title: "Chatwrap — make them a year they can open" },
       {
         name: "description",
         content:
           "Bring one WhatsApp export. Chatwrap finds the plans, inside jokes and quiet check-ins, and turns them into a link they can tap through. Free.",
       },
-      { property: "og:title", content: "Chatwrap — your year was in the chat the whole time" },
+      { property: "og:title", content: "Chatwrap — make them a year they can open" },
       { property: "og:description", content: "Turn one WhatsApp chat into a year-end scrapbook and quiz. Free, and your chat never leaves your browser." },
       { property: "og:type", content: "website" },
       { property: "og:image", content: POLAROID },
@@ -69,15 +69,15 @@ function Hero() {
           className="stick-in mt-5 text-[44px] font-bold leading-[1.02] tracking-[-0.03em] sm:text-[64px]"
           style={{ ...tilt(0, 80), textWrap: "balance" }}
         >
-          Your year was in the chat <span className="marker">the whole time.</span>
+          Make them a year <span className="marker">they can open.</span>
         </h1>
         <p className="stick-in mt-6 max-w-[500px] text-base leading-relaxed text-ink/75 sm:text-[17px]" style={tilt(0, 160)}>
           Bring one WhatsApp export. Chatwrap finds the plans, inside jokes and quiet check-ins you forgot about. You
-          pick what stays, then send it as a link they can tap through.
+          pick what stays, wrap it up, and send it to the person it's about.
         </p>
         <div className="stick-in mt-9 flex flex-wrap gap-3" style={tilt(0, 240)}>
           <Link to="/create" className="press inline-flex h-13 items-center rounded-full bg-ink px-7 font-semibold text-board">
-            Make your wrap
+            Make them one
           </Link>
           <a
             href="#example"
@@ -86,7 +86,10 @@ function Hero() {
             Open Maya &amp; Dev’s 2026
           </a>
         </div>
-        <p className="stick-in mt-5 text-sm text-ink/60" style={tilt(0, 320)}>
+        <p className="stick-in mt-4 -rotate-2 font-hand text-2xl text-tomato" style={tilt(0, 300)}>
+          a gift that costs nothing ↑
+        </p>
+        <p className="stick-in mt-3 text-sm text-ink/60" style={tilt(0, 320)}>
           Free. Your chat is read in your browser and never uploaded.
         </p>
       </div>
@@ -191,7 +194,7 @@ function Example({ wrap }: { wrap: ReturnType<typeof exampleWrap> }) {
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-[1fr_380px_1fr]">
         <div className="reveal space-y-4 lg:text-right">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink/60">The example</p>
-          <h2 className="text-4xl font-bold leading-tight tracking-[-0.02em]">This is what they get.</h2>
+          <h2 className="text-4xl font-bold leading-tight tracking-[-0.02em]">This is what they unwrap.</h2>
           <p className="text-ink/70">
             Maya and Dev are made up. Their chat went through the same steps yours will, and every card here came out of it.
           </p>
@@ -339,8 +342,8 @@ const STEPS = [
   },
   {
     n: "03",
-    title: "Send the link",
-    body: <>Check it the way they'll see it, then publish. They open it on their phone. No app, no account. You can switch it off later.</>,
+    title: "Wrap it and send it",
+    body: <>Add who it's for and a note for the tag, check it the way they'll see it, then wrap it up. They open it on their phone. No app, no account. You can switch it off later.</>,
     note: "works on one phone passed around too",
   },
 ];
@@ -421,7 +424,7 @@ function FinalCta() {
           <p className="font-hand text-4xl font-bold leading-tight sm:text-5xl">ok, your turn.</p>
           <p className="mx-auto mt-3 max-w-sm text-ink/75">One chat. Takes about ten minutes. Costs nothing.</p>
           <Link to="/create" className="press mt-8 inline-flex h-13 items-center rounded-full bg-ink px-8 font-semibold text-board">
-            Make your wrap
+            Make them one
           </Link>
         </div>
       </div>

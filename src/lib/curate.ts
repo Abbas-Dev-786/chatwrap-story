@@ -87,10 +87,15 @@ export function buildPublished(d: Draft): WrapContent {
     }
     cards.push(out);
   }
-  return {
+  const out: WrapContent = {
     title: a(d.content.title),
     year: d.content.year,
     participants: d.content.participants.map(a),
     cards,
   };
+  for (const key of ["recipientName", "senderName", "senderNote"] as const) {
+    const v = d.content[key]?.trim();
+    if (v) out[key] = a(v);
+  }
+  return out;
 }

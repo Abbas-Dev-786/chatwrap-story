@@ -326,3 +326,12 @@ body {
 @utility pop-in { animation: pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--d, 0ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @utility rise-in { animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+
+/* Gift tag on a wrap's first card: swings in on its string */
+@keyframes gift-swing {
+  0% { opacity: 0; transform: translateY(-24px) rotate(-12deg); }
+  60% { opacity: 1; transform: translateY(2px) rotate(2deg); }
+  100% { opacity: 1; transform: translateY(0) rotate(-2deg); }
+}
+.gift-tag { animation: gift-swing 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: 50% 0; }
+@media (prefers-reduced-motion: reduce) { .gift-tag { animation: none; } }
