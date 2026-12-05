@@ -1,12 +1,12 @@
 # Nitro generates the Netlify Functions handler and routing rules.
 # Do not add a static SPA fallback: share links require server rendering.
 [build]
-  environment = { SECRETS_SCAN_OMIT_KEYS = "SUPABASE_SERVICE_ROLE_KEY" }
   command = "node scripts/check-netlify-env.mjs && bun run build"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "22"
   NITRO_PRESET = "netlify"
+  SECRETS_SCAN_OMIT_KEYS = "SUPABASE_SERVICE_ROLE_KEY"
 
 # Credentials belong in Netlify environment variables, never in this file.
