@@ -7,6 +7,8 @@
 [build.environment]
   NODE_VERSION = "22"
   NITRO_PRESET = "netlify"
-  SECRETS_SCAN_OMIT_KEYS = "SUPABASE_SERVICE_ROLE_KEY"
+   CHATWRAP_STORAGE = "netlify-blobs"
 
-# Credentials belong in Netlify environment variables, never in this file.
+# Netlify supplies SITE_ID and private Blobs context to Functions automatically.
+# CHATWRAP_STORAGE above selects build checks; runtime detects Netlify via SITE_ID.
+# No Cloud service-role credential is required or exported.

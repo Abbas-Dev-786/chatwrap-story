@@ -32,7 +32,9 @@ use the editor.
 ## Project rules
 - Chat exports are parsed and analyzed in the browser only (src/lib/parse-whatsapp.ts, analyze.ts); never send raw chat text to the server. Why: privacy promise shown to users.
 - Only `buildPublished` (src/lib/curate.ts) output is sent to `publishWrap`; it strips evidence, removed quotes and hidden names. Why: recipients must see only the approved version.
-- The `wraps` table has RLS on with no policies; all access goes through server functions in src/lib/wraps.functions.ts using the admin client. Why: links are unlisted and the manage token (stored as SHA-256) is the only credential.
+- Wrap access goes through src/lib/wraps.functions.ts and server-only workflow/storage adapters; Cloud's `wraps` table keeps RLS with no policies, while Netlify uses a private site-wide Blobs store with strong consistency and conditional writes. Why: unlisted links and SHA-256 management tokens remain the only credentials on either host.
 - No accounts: creators manage a wrap with the secret link /manage/$slug#token. Why: free, sign-in-less tool.
 - Netlify deployments use the existing Nitro `netlify` preset through `netlify.toml`; keep the Lovable Vite wrapper and default build unchanged. Why: Netlify Functions can serve Start routes without breaking Lovable previews.
-- Netlify builds must pass `scripts/check-netlify-env.mjs` before bundling; never export managed Cloud server credentials or weaken wraps RLS for external hosting. Why: published and managed wraps require private server access.
+- Netlify builds must pass `scripts/check-netlify-env.mjs`; native Blobs uses Netlify's runtime context rather than exported Cloud credentials, and explicit Cloud mode must still check private access. Why: saving wraps must not weaken Cloud RLS or disclose managed credentials.
+- Storage selection is server-only: Netlify's SITE_ID/context selects native storage, otherwise use Lovable Cloud; fail on unknown explicit settings and never fall back after an access error. Why: failed persistence must not silently switch datasets.
+- Chatwrap intentionally omits Cloud bearer attachment from src/start.ts; keep CSRF protection and verify secret management links inside server handlers. Why: the no-account Netlify workflow must not depend on browser Cloud credentials.
