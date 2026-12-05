@@ -326,10 +326,10 @@ const STEPS = [
     title: "Export the chat",
     body: (
       <>
-        Open the chat in WhatsApp, tap the name, then <b>Export chat → Without media</b>. Save the .txt somewhere you can find it.
+        Open the chat in WhatsApp, tap the name, then <b>Export chat → Without media</b>. Save the .txt or .zip somewhere you can find it.
       </>
     ),
-    note: "zip? unzip it first",
+    note: "zip? bring the whole thing",
   },
   {
     n: "02",

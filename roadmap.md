@@ -1,5 +1,9 @@
 # Netlify hosting
 
+## Text and ZIP imports
+- [x] Accept .txt and .zip exports privately; ignore media, offer a choice for multiple chats, and handle invalid archives safely.
+- [x] Test archive extraction and verify the import-to-review flow in the browser — 65 tests passed; desktop/mobile ZIP import, multiple-chat selection, invalid-archive errors and TXT recovery passed without page errors or raw-chat network requests.
+
 ## Local conversation understanding
 - [x] Add optional browser-only WebLLM analysis, bounded conversation windows, and evidence-validated cards.
 - [x] Add model download progress, cancellation, capability checks, and safe local fallback.

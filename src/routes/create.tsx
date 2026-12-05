@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, ChevronDown, Eye, FileText, Trash2, Undo2, Upload } from "lucide-react";
 import { SiteHeader } from "@/components/wrap/SiteHeader";
@@ -23,6 +23,7 @@ import { publishWrap } from "@/lib/wraps.functions";
 import { cn } from "@/lib/utils";
 import { wrapSchema } from "@/lib/wrap-schema";
 import { newPublicationAttempt, type PublicationAttempt } from "@/lib/publication-attempt";
+import { importChat, type ImportedChat } from "@/lib/import-chat";
 
 export const Route = createFileRoute("/create")({
   head: () => ({
@@ -61,6 +62,11 @@ function CreatePage() {
   const [year, setYear] = useState<number | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [published, setPublished] = useState<{ slug: string; manageToken: string } | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [chatChoices, setChatChoices] = useState<ImportedChat[]>([]);
+  const importAttempt = useRef(0);
+  useEffect(() => () => { importAttempt.current += 1; }, []);
 
   const detected = useMemo(() => (raw ? detectDateOrder(raw.text) : null), [raw]);
   const effectiveOrder: DateOrder | null = detected && detected !== "ambiguous" ? detected : order;
@@ -80,20 +86,23 @@ function CreatePage() {
 
   const onFile = async (f: File | undefined) => {
     if (!f) return;
-    if (/\.zip$/i.test(f.name)) {
-      toast.error("Please unzip the export first and choose the .txt file inside.");
-      return;
-    }
-    if (!/\.txt$/i.test(f.name)) {
-      toast.error("Choose the .txt chat export, not a photo or document.");
-      return;
-    }
+    const attempt = ++importAttempt.current;
+    setImporting(true);
+    setImportError(null);
+    setChatChoices([]);
+    setRaw(null);
     try {
-      const text = await f.text();
-      if (!text.trim()) return void toast.error("This file is empty. Choose another export.");
-      loadText(f.name, text);
-    } catch {
-      toast.error("We couldn't open that file. Please choose it again.");
+      const chats = await importChat(f);
+      if (attempt !== importAttempt.current) return;
+      const chat = chats[0];
+      if (chats.length === 1 && chat) loadText(chat.name, chat.text);
+      else setChatChoices(chats);
+    } catch (error) {
+      if (attempt === importAttempt.current) {
+        setImportError(error instanceof Error ? error.message : "We couldn't open that file. Please choose it again.");
+      }
+    } finally {
+      if (attempt === importAttempt.current) setImporting(false);
     }
   };
 
@@ -128,27 +137,48 @@ function CreatePage() {
                 Bring one conversation
               </h1>
               <p className="mt-2 text-muted-foreground">
-                Export a chat from WhatsApp <b>without media</b> and choose the .txt file. It's read
+                Export a chat from WhatsApp <b>without media</b> and choose the .txt or .zip file. It's read
                 right here in your browser — nothing is uploaded.
               </p>
             </div>
             <label className="group flex cursor-pointer flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-border bg-card px-6 py-12 text-center hover:border-ink hover:bg-paper transition-colors">
               <Upload className="text-tomato transition-transform group-hover:-translate-y-1" />
               <span className="font-medium text-foreground">
-                {raw ? raw.name : "Choose your WhatsApp export (.txt)"}
+                {importing ? "Opening your export…" : raw ? raw.name : "Choose your WhatsApp export (.txt or .zip)"}
               </span>
               <span className="text-sm text-muted-foreground">
-                Text only. Photos, voice notes and videos aren't included.
+                We read only the text. Any photos, voice notes and videos in a ZIP are ignored.
               </span>
               <input
                 type="file"
-                accept=".txt,text/plain"
+                accept=".txt,.zip,text/plain,application/zip,application/x-zip-compressed"
                 className="sr-only"
                 aria-label="WhatsApp chat export file"
-                onChange={(e) => onFile(e.target.files?.[0])}
+                disabled={importing}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  void onFile(file);
+                }}
               />
             </label>
-            {!raw && (
+            {importing && <p role="status" className="text-sm text-muted-foreground">Reading your export on this device…</p>}
+            {importError && <p role="alert" className="text-sm text-destructive">{importError}</p>}
+            {chatChoices.length > 1 && (
+              <div className="space-y-2">
+                <label htmlFor="zip-chat" className="font-medium">Which conversation should we use?</label>
+                <select id="zip-chat" defaultValue="" className="w-full rounded-lg border border-input bg-background px-3 py-2 text-foreground" onChange={(e) => {
+                  const chat = chatChoices[Number(e.target.value)];
+                  if (!chat) return;
+                  loadText(chat.name, chat.text);
+                  setChatChoices([]);
+                }}>
+                  <option value="" disabled>Choose a chat from the ZIP</option>
+                  {chatChoices.map((chat, index) => <option key={chat.name} value={index}>{chat.name}</option>)}
+                </select>
+              </div>
+            )}
+            {!raw && !importing && chatChoices.length === 0 && (
               <button
                 type="button"
                 onClick={() => loadText("Sample chat (Maya & Dev)", SAMPLE_CHAT)}
@@ -189,8 +219,7 @@ function CreatePage() {
                   <p className="font-medium">We couldn't read any messages from this file.</p>
                   <p className="mt-1 text-sm text-muted-foreground">
                     In WhatsApp, open the chat, tap the name (or ⋮ → More), choose{" "}
-                    <b>Export chat → Without media</b>, then pick the .txt file. If it came as a
-                    .zip, unzip it first.
+                    <b>Export chat → Without media</b>, then pick the .txt or .zip file.
                   </p>
                 </div>
               </div>
