@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/wrap/SiteHeader";
 import { WrapPlayer } from "@/components/wrap/WrapPlayer";
 import { LocalAnalysis } from "@/components/wrap/LocalAnalysis";
 import { analyze, coverageFor } from "@/lib/analyze";
+import { dayKey, isFullYear, validPeriod, yearPeriod, type Period } from "@/lib/period";
 import { buildPublished, cardDropReason, newDraft, type Draft } from "@/lib/curate";
 import { saveMyWrap } from "@/lib/my-wraps";
 import {
@@ -60,6 +61,7 @@ function CreatePage() {
   const [raw, setRaw] = useState<{ name: string; text: string } | null>(null);
   const [order, setOrder] = useState<DateOrder | null>(null);
   const [year, setYear] = useState<number | null>(null);
+  const [custom, setCustom] = useState<{ from: string; to: string; label: string } | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [published, setPublished] = useState<{ slug: string; manageToken: string } | null>(null);
   const [importing, setImporting] = useState(false);
@@ -75,13 +77,31 @@ function CreatePage() {
     [raw, effectiveOrder],
   );
   const years = useMemo(() => (parsed ? yearsIn(parsed.messages) : []), [parsed]);
-  const chosenYear = year ?? years.find((y) => y.year === 2026)?.year ?? years[0]?.year ?? null;
-  const coverage = parsed && chosenYear ? coverageFor(parsed.messages, chosenYear) : null;
+  const chosenYear =
+    year ??
+    years.find((y) => y.year === 2026)?.year ??
+    (years.length ? Math.max(...years.map((y) => y.year)) : null);
+  const bounds = useMemo(() => {
+    const dated = parsed?.messages.filter((m) => !m.isMedia) ?? [];
+    if (!dated.length) return null;
+    const times = dated.map((m) => m.date.getTime());
+    return { min: dayKey(new Date(Math.min(...times))), max: dayKey(new Date(Math.max(...times))) };
+  }, [parsed]);
+  const period: Period | null = useMemo(() => {
+    if (custom) {
+      const label = custom.label.trim();
+      return { from: custom.from, to: custom.to, ...(label ? { label } : {}) };
+    }
+    return chosenYear ? yearPeriod(chosenYear) : null;
+  }, [custom, chosenYear]);
+  const periodOk = period ? validPeriod(period) : false;
+  const coverage = parsed && period && periodOk ? coverageFor(parsed.messages, period) : null;
 
   const loadText = (name: string, text: string) => {
     setRaw({ name, text });
     setOrder(null);
     setYear(null);
+    setCustom(null);
   };
 
   const onFile = async (f: File | undefined) => {
@@ -106,14 +126,15 @@ function CreatePage() {
     }
   };
 
-  const generate = (msgs: ParsedMessage[], y: number, extraCards: Card[] = [], sampled = 0) => {
-    const content = analyze(msgs, y);
+  const generate = (msgs: ParsedMessage[], p: Period, extraCards: Card[] = [], sampled = 0) => {
+    const content = analyze(msgs, p);
     if (content.cards.length === 0) {
-      toast.error("We couldn't find readable messages for that year.");
+      toast.error("We couldn't find readable messages in that period.");
       return;
     }
+    const when = isFullYear(p) ? String(content.year) : p.label?.trim() || "story";
     content.title = (
-      content.participants.length === 2 ? `${content.participants.join(" & ")}'s ${y}` : `Our ${y}`
+      content.participants.length === 2 ? `${content.participants.join(" & ")}'s ${when}` : `Our ${when}`
     ).slice(0, 120);
     content.cards.push(...extraCards);
     if (extraCards.length) toast.success(
@@ -225,18 +246,22 @@ function CreatePage() {
               </div>
             )}
 
-            {parsed && years.length > 0 && coverage && chosenYear && (
+            {parsed && years.length > 0 && period && bounds && (
               <div className="space-y-5 rounded-3xl bg-paper shadow-paper p-6">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm text-muted-foreground">Year:</span>
-                  {years.map((y) => (
+                <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Period">
+                  <span className="text-sm text-muted-foreground">Period:</span>
+                  {[...years].sort((a, b) => b.year - a.year).map((y) => (
                     <button
                       key={y.year}
                       type="button"
-                      onClick={() => setYear(y.year)}
+                      aria-pressed={!custom && y.year === chosenYear}
+                      onClick={() => {
+                        setCustom(null);
+                        setYear(y.year);
+                      }}
                       className={cn(
                         "rounded-full border px-3 py-1.5 text-sm",
-                        y.year === chosenYear
+                        !custom && y.year === chosenYear
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-border text-foreground",
                       )}
@@ -244,7 +269,72 @@ function CreatePage() {
                       {y.year}
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    aria-pressed={!!custom}
+                    onClick={() =>
+                      setCustom(
+                        custom ?? {
+                          from: period.from < bounds.min ? bounds.min : period.from,
+                          to: period.to > bounds.max ? bounds.max : period.to,
+                          label: "",
+                        },
+                      )
+                    }
+                    className={cn(
+                      "rounded-full border px-3 py-1.5 text-sm",
+                      custom
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-dashed border-border text-foreground",
+                    )}
+                  >
+                    Custom dates
+                  </button>
                 </div>
+                {custom && (
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    {(["from", "to"] as const).map((k) => (
+                      <div key={k}>
+                        <label className="text-sm font-medium text-foreground" htmlFor={`period-${k}`}>
+                          {k === "from" ? "From" : "To"}
+                        </label>
+                        <input
+                          id={`period-${k}`}
+                          type="date"
+                          min={bounds.min}
+                          max={bounds.max}
+                          value={custom[k]}
+                          onChange={(e) => setCustom({ ...custom, [k]: e.target.value })}
+                          className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-2 text-foreground"
+                        />
+                      </div>
+                    ))}
+                    <div>
+                      <label className="text-sm font-medium text-foreground" htmlFor="period-label">
+                        Call it <span className="font-normal text-muted-foreground">(optional)</span>
+                      </label>
+                      <input
+                        id="period-label"
+                        maxLength={60}
+                        placeholder="our first year"
+                        value={custom.label}
+                        onChange={(e) => setCustom({ ...custom, label: e.target.value })}
+                        className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-2 text-foreground"
+                      />
+                    </div>
+                  </div>
+                )}
+                {!periodOk && (
+                  <p role="alert" className="text-sm text-destructive">
+                    Pick an end date on or after the start date (up to ten years).
+                  </p>
+                )}
+                {coverage && coverage.readable === 0 && (
+                  <p role="alert" className="text-sm text-destructive">
+                    There are no messages in these dates. Try a wider range.
+                  </p>
+                )}
+                {coverage && coverage.readable > 0 && (<>
                 <dl className="grid gap-4 sm:grid-cols-3">
                   <Fact label="Readable messages" value={coverage.readable.toLocaleString()} />
                   <Fact
@@ -265,10 +355,11 @@ function CreatePage() {
                   Wrong chat, or are messages missing? Exports can be incomplete — choose another
                   file anytime.
                 </p>
-                <LocalAnalysis key={`${raw?.name}-${chosenYear}-${effectiveOrder}`}
-                  messages={parsed.messages} year={chosenYear}
-                  onComplete={(cards, sampled) => generate(parsed.messages, chosenYear, cards, sampled)}
-                  onInstant={() => generate(parsed.messages, chosenYear)} />
+                <LocalAnalysis key={`${raw?.name}-${period.from}-${period.to}-${effectiveOrder}`}
+                  messages={parsed.messages} year={period}
+                  onComplete={(cards, sampled) => generate(parsed.messages, period, cards, sampled)}
+                  onInstant={() => generate(parsed.messages, period)} />
+                </>)}
               </div>
             )}
           </section>
@@ -415,6 +506,18 @@ function Curate({
           }
           className="mt-2 w-full rounded-xl border border-input bg-background px-4 py-2.5 text-foreground"
         />
+        {draft.content.cards.some((c) => c.stat?.sinceYear !== undefined) && (
+          <label className="mt-4 flex items-center gap-2 text-sm text-foreground">
+            <input
+              type="checkbox"
+              checked={!draft.hideSince}
+              onChange={(e) => setDraft({ ...draft, hideSince: !e.target.checked })}
+            />
+            Show “talking since{" "}
+            {draft.content.cards.find((c) => c.stat?.sinceYear !== undefined)?.stat?.sinceYear}” on the
+            stats card
+          </label>
+        )}
         <p className="mt-5 text-sm font-medium text-foreground">Names</p>
         <div className="mt-2 space-y-2">
           {draft.content.participants.map((p, i) => {

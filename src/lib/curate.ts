@@ -6,6 +6,8 @@ export interface Draft {
   removedQuotes: string[];
   aliases: Record<string, string>;
   edits: Record<string, { title?: string; caption?: string }>;
+  /** Leave the "talking since" note out of the published wrap */
+  hideSince?: boolean;
 }
 
 export function newDraft(content: WrapContent): Draft {
@@ -75,8 +77,14 @@ export function buildPublished(d: Draft): WrapContent {
     };
     if (c.phrase) out.phrase = a(c.phrase);
     if (c.phraseCount !== undefined) out.phraseCount = c.phraseCount;
-    if (c.stat)
-      out.stat = { ...c.stat, perPerson: c.stat.perPerson.map((p) => ({ ...p, name: a(p.name) })) };
+    if (c.stat) {
+      const { sinceYear, ...stat } = c.stat;
+      out.stat = {
+        ...stat,
+        ...(sinceYear !== undefined && !d.hideSince ? { sinceYear } : {}),
+        perPerson: c.stat.perPerson.map((p) => ({ ...p, name: a(p.name) })),
+      };
+    }
     if (c.quiz) {
       if (removedTexts.has(c.quiz.question.replace(/^“|”$/g, "").trim().toLowerCase())) continue;
       out.quiz = {
@@ -93,6 +101,11 @@ export function buildPublished(d: Draft): WrapContent {
     participants: d.content.participants.map(a),
     cards,
   };
+  if (d.content.period) {
+    const { label, ...range } = d.content.period;
+    const cleaned = label?.trim();
+    out.period = cleaned ? { ...range, label: a(cleaned) } : range;
+  }
   for (const key of ["recipientName", "senderName", "senderNote"] as const) {
     const v = d.content[key]?.trim();
     if (v) out[key] = a(v);

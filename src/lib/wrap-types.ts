@@ -20,6 +20,8 @@ export interface Quote {
 }
 
 export interface StatBlock {
+  /** Year the chat began, only when it began before the wrapped period */
+  sinceYear?: number | undefined;
   totalMessages: number;
   activeDays: number;
   busiestDate: string | null;
@@ -57,6 +59,8 @@ export interface WrapContent {
   year: number;
   participants: string[];
   cards: Card[];
+  /** Custom date range; absent for whole-year wraps */
+  period?: { from: string; to: string; label?: string | undefined } | undefined;
   /** Optional gift tag: who it's for, who made it, a short note */
   recipientName?: string | undefined;
   senderName?: string | undefined;

@@ -18,6 +18,7 @@ const card = z
     phraseCount: z.number().optional(),
     stat: z
       .object({
+        sinceYear: z.number().int().min(1990).max(2100).optional(),
         totalMessages: z.number(),
         activeDays: z.number(),
         busiestDate: z.string().nullable(),
@@ -66,6 +67,16 @@ export const wrapSchema = z
     year: z.number().int(),
     participants: z.array(z.string().max(80)).max(60),
     cards: z.array(card).min(1).max(40),
+    period: z
+      .object({
+        from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        label: z.string().trim().max(60).optional(),
+      })
+      .refine((p) => p.from <= p.to && Number(p.to.slice(0, 4)) - Number(p.from.slice(0, 4)) <= 10, {
+        message: "The period must run forward and span at most ten years.",
+      })
+      .optional(),
     recipientName: z.string().trim().max(60).optional(),
     senderName: z.string().trim().max(60).optional(),
     senderNote: z.string().trim().max(280).optional(),
@@ -73,6 +84,9 @@ export const wrapSchema = z
   .superRefine((value, ctx) => {
     if (new Set(value.cards.map((item) => item.id)).size !== value.cards.length)
       ctx.addIssue({ code: "custom", message: "Each card must have a unique ID." });
+    for (const c of value.cards)
+      if (c.stat?.sinceYear !== undefined && c.stat.sinceYear > value.year)
+        ctx.addIssue({ code: "custom", message: "The chat can't start after the wrap's year." });
   });
 
 export const slugSchema = z

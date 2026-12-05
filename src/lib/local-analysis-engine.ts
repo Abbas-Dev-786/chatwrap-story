@@ -1,5 +1,6 @@
 import { selectLocalWindows, validatedLocalCards, type LocalProgress, type LocalWorkerReply } from "./local-analysis";
 import type { ParsedMessage } from "./parse-whatsapp";
+import type { PeriodInput } from "./period";
 
 export async function localGPUAvailable(): Promise<boolean> {
   try {
@@ -11,7 +12,7 @@ export async function localGPUAvailable(): Promise<boolean> {
 }
 
 export async function runLocalAnalysis(
-  messages: ParsedMessage[], year: number, signal: AbortSignal,
+  messages: ParsedMessage[], year: PeriodInput, signal: AbortSignal,
   onProgress: (value: LocalProgress) => void,
 ) {
   if (signal.aborted) throw new DOMException("Cancelled", "AbortError");

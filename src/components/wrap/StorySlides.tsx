@@ -287,10 +287,12 @@ export function CoverSlide({
 
 export function EndSlide({
   year,
+  custom,
   from,
   onReplay,
 }: {
   year: number;
+  custom?: boolean;
   from?: string | undefined;
   onReplay: () => void;
 }) {
@@ -299,10 +301,10 @@ export function EndSlide({
       <h2 className="rise-in font-numeric text-[64px] leading-[0.88] tracking-[-0.05em]">
         that was
         <br />
-        {year}.
+        {custom ? "us." : `${year}.`}
       </h2>
       <Hand className="mt-6 -rotate-2 text-butter" delay={250}>
-        {from ? `made for you by ${from}.` : "same time next year?"}
+        {from ? `made for you by ${from}.` : custom ? "more of this, please." : "same time next year?"}
       </Hand>
       <div className="mt-10 flex flex-wrap items-center gap-3">
       <button
@@ -325,7 +327,15 @@ export function EndSlide({
   );
 }
 
-function StatsSlide({ stat: s, people }: { stat: StatBlock; people: string[] }) {
+function StatsSlide({
+  stat: s,
+  people,
+  scope,
+}: {
+  stat: StatBlock;
+  people: string[];
+  scope: string;
+}) {
   const n = useCountUp(s.totalMessages);
   const aside =
     people.length === 2 ? "ok so. you two\ntalked a lot." : "ok so. you lot\ntalked a lot.";
@@ -343,7 +353,7 @@ function StatsSlide({ stat: s, people }: { stat: StatBlock; people: string[] }) 
         </p>
         <div className="relative mt-3 w-max">
           <p className="rise-in text-[22px] font-semibold tracking-tight" style={d(300)}>
-            messages this year
+            messages {scope}
           </p>
           <svg
             aria-hidden
@@ -365,6 +375,14 @@ function StatsSlide({ stat: s, people }: { stat: StatBlock; people: string[] }) 
           </svg>
         </div>
       </div>
+      {s.sinceYear !== undefined && (
+        <p
+          className="pop-in mt-7 w-fit -rotate-2 rounded-md bg-butter px-3 py-1 font-hand text-[22px] leading-tight text-ink"
+          style={d(520)}
+        >
+          talking since {s.sinceYear}
+        </p>
+      )}
       {s.perPerson.length > 1 && (
         <div className="rise-in mt-8 space-y-1.5 font-mono text-xs" style={d(420)}>
           {s.perPerson.slice(0, 4).map((p) => (
@@ -696,12 +714,14 @@ export function CardSlide({
   quizNumber,
   quizTotal,
   revealAll,
+  scope = "this year",
 }: {
   card: Card;
   people: string[];
   quizNumber: number;
   quizTotal: number;
   revealAll?: boolean;
+  scope?: string;
 }) {
   if (card.quiz)
     return (
@@ -715,7 +735,7 @@ export function CardSlide({
     );
   switch (card.section) {
     case "stats":
-      return card.stat ? <StatsSlide stat={card.stat} people={people} /> : null;
+      return card.stat ? <StatsSlide stat={card.stat} people={people} scope={scope} /> : null;
     case "remember":
       return <RememberSlide card={card} />;
     case "dictionary":

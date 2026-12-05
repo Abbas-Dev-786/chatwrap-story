@@ -1,3 +1,4 @@
+import type { PeriodInput } from "@/lib/period";
 import { useEffect, useRef, useState } from "react";
 import { Brain, Download, Loader2, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,7 @@ import type { LocalProgress } from "@/lib/local-analysis";
 
 export function LocalAnalysis({ messages, year, onComplete, onInstant }: {
   messages: ParsedMessage[];
-  year: number;
+  year: PeriodInput;
   onComplete: (cards: Card[], sampled: number) => void;
   onInstant: () => void;
 }) {
@@ -69,7 +70,7 @@ export function LocalAnalysis({ messages, year, onComplete, onInstant }: {
         <div className="min-w-0">
           <h2 className="text-lg font-semibold text-ink">A closer look, just on your device</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Local AI reads selected conversations across the year. It can miss context or get things
+            Local AI reads selected conversations across the period. It can miss context or get things
             wrong — you'll check every suggestion before sharing. Counts and quiz answers stay exact.
           </p>
         </div>

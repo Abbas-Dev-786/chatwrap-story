@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ParsedMessage } from "./parse-whatsapp";
 import type { Card } from "./wrap-types";
+import { inPeriod, type PeriodInput } from "./period";
 
 export const LOCAL_MODEL = "Llama-3.2-1B-Instruct-q4f16_1-MLC";
 export const MAX_LOCAL_WINDOWS = 8;
@@ -21,8 +22,8 @@ export type LocalWorkerReply =
   | { type: "error" };
 
 /** Bounded, chronological conversations sampled across the year, not isolated keywords. */
-export function selectLocalWindows(all: ParsedMessage[], year: number): LocalWindow[] {
-  const messages = all.filter((m) => m.date.getFullYear() === year && !m.isMedia && m.text.trim())
+export function selectLocalWindows(all: ParsedMessage[], period: PeriodInput): LocalWindow[] {
+  const messages = all.filter((m) => inPeriod(m.date, period) && !m.isMedia && m.text.trim())
     .sort((a, b) => a.date.getTime() - b.date.getTime());
   const windows: LocalWindow[] = [];
   let current: LocalWindow = { messages: [] };
@@ -82,8 +83,8 @@ export const LOCAL_OUTPUT_SCHEMA = {
 };
 
 /** The model may reference messages, but never supplies quote text, authors, counts or answers. */
-export function validatedLocalCards(outputs: string[], windows: LocalWindow[], all: ParsedMessage[], year: number): Card[] {
-  const originals = new Map(all.filter((m) => m.date.getFullYear() === year && !m.isMedia).map((m) => [m.id, m]));
+export function validatedLocalCards(outputs: string[], windows: LocalWindow[], all: ParsedMessage[], period: PeriodInput): Card[] {
+  const originals = new Map(all.filter((m) => inPeriod(m.date, period) && !m.isMedia).map((m) => [m.id, m]));
   const cards: Card[] = [];
   const seen = new Set<string>();
   outputs.slice(0, windows.length).forEach((output, index) => {

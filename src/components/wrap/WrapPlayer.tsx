@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } fr
 import type { WrapContent } from "@/lib/wrap-types";
 import { CardSlide, CoverSlide, EndSlide, THEME, type SlideTheme } from "./StorySlides";
 import { cn } from "@/lib/utils";
+import { isFullYear, periodText, scopePhrase } from "@/lib/period";
 
 export function WrapPlayer({
   wrap,
@@ -14,6 +15,8 @@ export function WrapPlayer({
 }) {
   // slide 0 is the cover, the last slide is the ending
   const total = wrap.cards.length + 2;
+  const span = wrap.period ?? wrap.year;
+  const custom = !isFullYear(span);
   const [i, setI] = useState(0);
   const [round, setRound] = useState(0);
   const next = useCallback(() => setI((v) => Math.min(total - 1, v + 1)), [total]);
@@ -102,7 +105,7 @@ export function WrapPlayer({
           ))}
         </div>
         <p className="mt-3 truncate text-[13px] font-semibold tracking-tight opacity-90">
-          {wrap.participants.join(" & ")} · {wrap.year}
+          {wrap.participants.join(" & ")} · {periodText(span)}
         </p>
       </div>
 
@@ -126,12 +129,14 @@ export function WrapPlayer({
             people={wrap.participants}
             quizNumber={quizIds.indexOf(card.id) + 1}
             quizTotal={quizIds.length}
+            scope={custom ? (wrap.period?.label?.trim() ? "in that time" : "in these months") : scopePhrase(span)}
             {...(revealAll ? { revealAll } : {})}
           />
         )}
         {i === total - 1 && (
           <EndSlide
             year={wrap.year}
+            custom={custom}
             from={wrap.senderName}
             onReplay={() => {
               setI(0);

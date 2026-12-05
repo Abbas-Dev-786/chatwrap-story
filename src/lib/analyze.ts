@@ -1,5 +1,6 @@
 import type { ParsedMessage } from "./parse-whatsapp";
 import type { Card, Quote, StatBlock, WrapContent } from "./wrap-types";
+import { dayKey, endYear, inPeriod, isFullYear, scopePhrase, toPeriod, type PeriodInput } from "./period";
 
 export interface Coverage {
   year: number;
@@ -10,8 +11,6 @@ export interface Coverage {
   lastDate: string | null;
 }
 
-const dayKey = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 const toQuote = (m: ParsedMessage): Quote => ({
   id: m.id,
@@ -20,8 +19,9 @@ const toQuote = (m: ParsedMessage): Quote => ({
   text: m.text.trim(),
 });
 
-export function coverageFor(messages: ParsedMessage[], year: number): Coverage {
-  const inYear = messages.filter((m) => m.date.getFullYear() === year);
+export function coverageFor(messages: ParsedMessage[], period: PeriodInput): Coverage {
+  const year = endYear(period);
+  const inYear = messages.filter((m) => inPeriod(m.date, period));
   const readable = inYear
     .filter((m) => !m.isMedia && m.text.trim())
     .sort((a, b) => a.date.getTime() - b.date.getTime());
@@ -74,17 +74,22 @@ function pickDistinct<T extends { date: Date }>(items: T[], n: number, minGapDay
 let seq = 0;
 const cid = (p: string) => `${p}-${++seq}`;
 
-export function analyze(all: ParsedMessage[], year: number): WrapContent {
+export function analyze(all: ParsedMessage[], periodInput: PeriodInput): WrapContent {
   seq = 0;
+  const period = toPeriod(periodInput);
+  const year = endYear(period);
+  const custom = !isFullYear(period);
+  const scope = scopePhrase(period);
+  const extra = custom ? { period } : {};
   const msgs = all
-    .filter((m) => m.date.getFullYear() === year && !m.isMedia && m.text.trim())
+    .filter((m) => inPeriod(m.date, period) && !m.isMedia && m.text.trim())
     .sort((a, b) => a.date.getTime() - b.date.getTime());
   const participants = [...new Set(msgs.map((m) => m.author))];
   const cards: Card[] = [];
-  if (msgs.length === 0) return { title: `Our ${year}`, year, participants, cards };
+  if (msgs.length === 0) return { title: `Our ${year}`, year, participants, cards, ...extra };
   const firstMessage = msgs[0];
   const lastMessage = msgs[msgs.length - 1];
-  if (!firstMessage || !lastMessage) return { title: `Our ${year}`, year, participants, cards };
+  if (!firstMessage || !lastMessage) return { title: `Our ${year}`, year, participants, cards, ...extra };
 
   // ---------- Stats
   const byDay = new Map<string, ParsedMessage[]>();
@@ -106,7 +111,13 @@ export function analyze(all: ParsedMessage[], year: number): WrapContent {
   }
   const per = new Map<string, number>();
   for (const m of msgs) per.set(m.author, (per.get(m.author) ?? 0) + 1);
+  const earliest = all.reduce<Date | null>(
+    (min, m) => (!m.isMedia && (!min || m.date < min) ? m.date : min),
+    null,
+  );
+  const startedBefore = earliest && dayKey(earliest) < period.from ? earliest.getFullYear() : null;
   const stat: StatBlock = {
+    ...(startedBefore ? { sinceYear: startedBefore } : {}),
     totalMessages: msgs.length,
     activeDays: byDay.size,
     busiestDate: busiest,
@@ -122,10 +133,10 @@ export function analyze(all: ParsedMessage[], year: number): WrapContent {
   cards.push({
     id: cid("stats"),
     section: "stats",
-    title: `${year} in messages`,
+    title: custom ? "Our messages" : `${year} in messages`,
     caption: tie
       ? "Your busiest day is tied with at least one other day."
-      : "Here's how the year looked in this export.",
+      : custom ? "Here's how those months looked in this export." : "Here's how the year looked in this export.",
     quotes: [],
     stat,
     evidence: busiestMsgs.slice(0, 40).map(toQuote),
@@ -176,7 +187,7 @@ export function analyze(all: ParsedMessage[], year: number): WrapContent {
         id: cid("remember"),
         section: "remember",
         title: "An idea worth remembering",
-        caption: "One of the plans you floated this year.",
+        caption: `One of the plans you floated ${scope}.`,
         quotes: [toQuote(idea)],
       });
   }
@@ -226,7 +237,7 @@ export function analyze(all: ParsedMessage[], year: number): WrapContent {
       title: `“${c.w}”`,
       phrase: c.w,
       phraseCount: c.count,
-      caption: "kept turning up, all year long.",
+      caption: custom ? "kept turning up, again and again." : "kept turning up, all year long.",
       quotes: examples.map(toQuote),
     });
   }
@@ -315,7 +326,7 @@ export function analyze(all: ParsedMessage[], year: number): WrapContent {
       id: cid("award"),
       section: "awards",
       title: "The Storyteller",
-      caption: `The longest message of the year, from ${longest.author}.`,
+      caption: `The longest message ${custom ? "of the stretch" : "of the year"}, from ${longest.author}.`,
       quotes: [toQuote(longest)],
     });
   cards.push(...awards);
@@ -367,12 +378,12 @@ export function analyze(all: ParsedMessage[], year: number): WrapContent {
         id: cid("little"),
         section: "little",
         title: `“${top[0]}”`,
-        caption: `Said ${top[1]} times this year.`,
+        caption: `Said ${top[1]} times ${scope}.`,
         quotes: ex.map(toQuote),
       });
     }
   }
   cards.push(...little);
 
-  return { title: `Our ${year}`, year, participants, cards };
+  return { title: `Our ${year}`, year, participants, cards, ...extra };
 }
