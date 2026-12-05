@@ -1,0 +1,11 @@
+# Nitro generates the Netlify Functions handler and routing rules.
+# Do not add a static SPA fallback: share links require server rendering.
+[build]
+  command = "node scripts/check-netlify-env.mjs && bun run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NITRO_PRESET = "netlify"
+
+# Credentials belong in Netlify environment variables, never in this file.

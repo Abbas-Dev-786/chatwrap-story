@@ -34,3 +34,5 @@ use the editor.
 - Only `buildPublished` (src/lib/curate.ts) output is sent to `publishWrap`; it strips evidence, removed quotes and hidden names. Why: recipients must see only the approved version.
 - The `wraps` table has RLS on with no policies; all access goes through server functions in src/lib/wraps.functions.ts using the admin client. Why: links are unlisted and the manage token (stored as SHA-256) is the only credential.
 - No accounts: creators manage a wrap with the secret link /manage/$slug#token. Why: free, sign-in-less tool.
+- Netlify deployments use the existing Nitro `netlify` preset through `netlify.toml`; keep the Lovable Vite wrapper and default build unchanged. Why: Netlify Functions can serve Start routes without breaking Lovable previews.
+- Netlify builds must pass `scripts/check-netlify-env.mjs` before bundling; never export managed Cloud server credentials or weaken wraps RLS for external hosting. Why: published and managed wraps require private server access.
