@@ -21,7 +21,10 @@ The same send/share/card buttons also appear on the manage page, so the creator 
 ## Technical details
 - `Done` in `src/routes/create.tsx` and `src/routes/manage.$slug.tsx` get a shared `GiftActions` component.
 - WhatsApp: `https://wa.me/?text=` + encodeURIComponent(message). Share: `navigator.share({ title, text, url })` when available, otherwise clipboard.
-- QR: the `qrcode` package (SVG/canvas, client-only). PDF: `jspdf` imported dynamically on click so it doesn't slow down the first page load; A6 card layout with embedded fonts as images and theme colors.
+- QR: the `qrcode` package, drawn as crisp vector SVG in deep-green ink.
+- PDF design: the card is built as a real designed layout (an SVG gift card component using the site's Fraunces, Caveat and Instrument Sans fonts, the cream dot board, washi-tape strips, a butter-highlighted name and a taped QR sticker), not plain text dropped onto a page. It is shown on screen as a live preview, then turned into a vector PDF with `jspdf` + `svg2pdf.js` with the fonts embedded, so text stays sharp and selectable at any print size. Both libraries load only when the button is tapped.
+- Two formats: a postcard-sized card for phones and sharing, and an A4/Letter print page with fold-and-cut guides. Long names and notes shrink to fit instead of overflowing; empty To/From/note fields hide neatly.
+- Check: render sample PDFs to images and inspect spacing, clipping, fonts and contrast before shipping.
 - Unwrap: an `UnwrapIntro` screen in front of `WrapPlayer`, using the existing gift data (`to`/`from`/`note`); works with older wraps that have no tag. Keyboard and screen-reader friendly, with a reduced-motion version.
 - Tests: share-message/WhatsApp link building and that PDF/QR inputs include only published fields.
 - Netlify: needs a redeploy before the Dec 7 submission and then a deploy freeze.
