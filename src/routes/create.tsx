@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { AlertTriangle, ChevronDown, Eye, FileText, Trash2, Undo2, Upload } from "lucide-react";
 import { SiteHeader } from "@/components/wrap/SiteHeader";
 import { WrapPlayer } from "@/components/wrap/WrapPlayer";
+import { LocalAnalysis } from "@/components/wrap/LocalAnalysis";
 import { analyze, coverageFor } from "@/lib/analyze";
 import { buildPublished, cardDropReason, newDraft, type Draft } from "@/lib/curate";
 import { saveMyWrap } from "@/lib/my-wraps";
@@ -96,7 +97,7 @@ function CreatePage() {
     }
   };
 
-  const generate = (msgs: ParsedMessage[], y: number) => {
+  const generate = (msgs: ParsedMessage[], y: number, extraCards: Card[] = [], sampled = 0) => {
     const content = analyze(msgs, y);
     if (content.cards.length === 0) {
       toast.error("We couldn't find readable messages for that year.");
@@ -105,6 +106,10 @@ function CreatePage() {
     content.title = (
       content.participants.length === 2 ? `${content.participants.join(" & ")}'s ${y}` : `Our ${y}`
     ).slice(0, 120);
+    content.cards.push(...extraCards);
+    if (extraCards.length) toast.success(
+      `${extraCards.length} local AI suggestions from ${sampled} sampled messages. Check them against their quotes.`,
+    );
     setDraft(newDraft(content));
     setStep("curate");
     window.scrollTo(0, 0);
@@ -231,13 +236,10 @@ function CreatePage() {
                   Wrong chat, or are messages missing? Exports can be incomplete — choose another
                   file anytime.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => generate(parsed.messages, chosenYear)}
-                  className="w-full press rounded-full bg-primary py-3.5 font-medium text-primary-foreground hover:bg-primary/90"
-                >
-                  Find our moments
-                </button>
+                <LocalAnalysis key={`${raw?.name}-${chosenYear}-${effectiveOrder}`}
+                  messages={parsed.messages} year={chosenYear}
+                  onComplete={(cards, sampled) => generate(parsed.messages, chosenYear, cards, sampled)}
+                  onInstant={() => generate(parsed.messages, chosenYear)} />
               </div>
             )}
           </section>
@@ -459,6 +461,9 @@ function CardEditor({
       data-testid="card-editor"
       className={cn("rounded-3xl bg-paper shadow-paper p-5", reason && "opacity-60")}
     >
+      {card.id.startsWith("local-") && (
+        <p className="mb-3 text-xs font-medium text-tomato">On-device AI suggestion · review against the quotes</p>
+      )}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="min-w-0 space-y-2">
           {card.section === "quiz" && card.quiz ? (

@@ -1,5 +1,11 @@
 # Netlify hosting
 
+## Local conversation understanding
+- [x] Add optional browser-only WebLLM analysis, bounded conversation windows, and evidence-validated cards.
+- [x] Add model download progress, cancellation, capability checks, and safe local fallback.
+- [x] Test privacy, evidence validation, fallback, and the import-to-review flow; desktop/mobile import and model-download failure recovery passed without page errors.
+- [ ] Verify real GPU model generation — blocked on a WebGPU-capable device; sandbox Chromium has no GPU adapter. Redeploy to Netlify before testing the new option there.
+
 - [x] Prepare Netlify Functions hosting with the existing deployment integration.
 - [x] Add deployment readiness checks and tests; preserve the current preview and privacy rules.
 - [x] Connect and deploy the Netlify site — user deployed https://chatwrapp.netlify.app/.

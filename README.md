@@ -81,6 +81,32 @@ and its access rules are unchanged.
 
 ### Optional AI captions
 
+### Private on-device conversation analysis
+
+The import page optionally runs `@mlc-ai/web-llm` in a dedicated browser Worker
+using `Llama-3.2-1B-Instruct-q4f16_1-MLC`. It needs a secure context, a WebGPU
+adapter with `shader-f16`, and sufficient GPU memory (the engine estimates about
+879 MB; total device requirements can be higher). No server key is needed on
+Lovable or Netlify. The model download is approximately 700 MB–1 GB, not a
+guaranteed size; files come from WebLLM's model/library hosts and the browser
+may cache them, subject to quota, eviction and private-browsing restrictions.
+Model downloads contact external hosts, but conversation text is not uploaded.
+
+Consent precedes loading. Eight bounded, chronological windows at most are
+sampled across the selected year and analyzed separately; this is not full-export
+comprehension. Generated cards cite message IDs, and quotes/authors are rebuilt
+from the export. Unknown IDs, invalid output and ungrounded dictionary phrases
+are rejected. Stats and quiz answers are unchanged. Small local models can still
+misinterpret real quotes: creators review, edit and remove suggestions through
+the existing curation flow before only approved cards are published.
+
+Cancellation, navigation, failure, completion and a 15-minute timeout terminate
+the Worker. Instant local analysis remains available, including while loading.
+Unsupported browsers never download the model automatically. The separate
+remote caption workshop below is unchanged and remains off by default on Netlify.
+
+### Remote caption workshop
+
 The private management page can suggest alternate captions for an already
 approved wrap. Explicit consent is required before sending its saved cards to
 AI. Raw exports, evidence, removed quotes, stats, and quizzes are not sent.
