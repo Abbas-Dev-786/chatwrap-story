@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import type { WrapContent } from "@/lib/wrap-types";
 import { CardSlide, CoverSlide, EndSlide, THEME, type SlideTheme } from "./StorySlides";
+import { UnwrapIntro } from "./UnwrapIntro";
 import { cn } from "@/lib/utils";
 import { isFullYear, periodText, scopePhrase } from "@/lib/period";
 
@@ -18,6 +19,7 @@ export function WrapPlayer({
   const span = wrap.period ?? wrap.year;
   const custom = !isFullYear(span);
   const [i, setI] = useState(0);
+  const [opened, setOpened] = useState(false);
   const [round, setRound] = useState(0);
   const next = useCallback(() => setI((v) => Math.min(total - 1, v + 1)), [total]);
   const prev = useCallback(() => setI((v) => Math.max(0, v - 1)), []);
@@ -30,6 +32,7 @@ export function WrapPlayer({
     const el = root.current;
     if (!el) return;
     const onKey = (e: KeyboardEvent) => {
+      if (!opened) return;
       if (e.target instanceof HTMLElement && e.target.closest("button, a, input, textarea, select"))
         return;
       if (e.key === "ArrowRight" || e.key === " ") {
@@ -40,7 +43,7 @@ export function WrapPlayer({
     };
     el.addEventListener("keydown", onKey);
     return () => el.removeEventListener("keydown", onKey);
-  }, [next, prev]);
+  }, [next, prev, opened]);
 
   const card = i > 0 && i <= wrap.cards.length ? wrap.cards[i - 1] : undefined;
   const themeKey: SlideTheme =
@@ -49,6 +52,7 @@ export function WrapPlayer({
 
   // Story-style tap zones: left third goes back, the rest goes forward. Ignore taps on controls.
   const onTap = (e: MouseEvent<HTMLDivElement>) => {
+    if (!opened) return;
     if ((e.target as HTMLElement).closest("button, a, input, textarea")) return;
     const r = e.currentTarget.getBoundingClientRect();
     if (e.clientX - r.left < r.width / 3) prev();
@@ -69,6 +73,7 @@ export function WrapPlayer({
         className,
       )}
       onTouchStart={(e) => {
+        if (!opened) return;
         if (e.target instanceof HTMLElement && e.target.closest("button, a, input, textarea")) {
           touch.current = null;
           return;
@@ -89,6 +94,7 @@ export function WrapPlayer({
         }
       }}
     >
+      {!opened && <UnwrapIntro wrap={wrap} onOpen={() => setOpened(true)} />}
       {/* progress */}
       <div className="relative z-10 px-4 pt-3">
         <div className="flex gap-1" aria-hidden>

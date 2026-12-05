@@ -4,6 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, ChevronDown, Eye, FileText, Trash2, Undo2, Upload } from "lucide-react";
+import { GiftActions } from "@/components/wrap/GiftActions";
+import { giftCardFields, giftMessage } from "@/lib/gift-share";
 import { SiteHeader } from "@/components/wrap/SiteHeader";
 import { WrapPlayer } from "@/components/wrap/WrapPlayer";
 import { LocalAnalysis } from "@/components/wrap/LocalAnalysis";
@@ -403,7 +405,7 @@ function CreatePage() {
           />
         )}
 
-        {step === "done" && published && <Done {...published} />}
+        {step === "done" && published && <Done {...published} {...(draft ? { content: buildPublished(draft) } : {})} />}
       </main>
     </div>
   );
@@ -886,11 +888,11 @@ function PreviewAndPublish({
   );
 }
 
-function Done({ slug, manageToken }: { slug: string; manageToken: string }) {
+function Done({ slug, manageToken, content }: { slug: string; manageToken: string; content?: Pick<import("@/lib/wrap-types").WrapContent, "title" | "recipientName" | "senderName" | "senderNote"> }) {
   const origin = window.location.origin;
   const view = `${origin}/w/${slug}`;
   const manage = `${origin}/manage/${slug}#${manageToken}`;
-  const message = `I made you something. Open it when you have a minute: ${view}`;
+  const message = giftMessage(view, content?.recipientName);
   const copy = async (t: string) => {
     try {
       await navigator.clipboard.writeText(t);
@@ -910,6 +912,7 @@ function Done({ slug, manageToken }: { slug: string; manageToken: string }) {
         value={manage}
         onCopy={() => copy(manage)}
       />
+      <GiftActions gift={giftCardFields(content ?? { title: "A gift for you" }, view)} />
       <div className="rounded-2xl border border-border bg-card p-4">
         <p className="text-sm text-muted-foreground">A message to send with it</p>
         <p className="mt-2 break-words text-foreground">{message}</p>

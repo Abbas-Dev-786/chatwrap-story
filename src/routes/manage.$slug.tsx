@@ -6,7 +6,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { SiteHeader } from "@/components/wrap/SiteHeader";
 import { CaptionWorkshop } from "@/components/wrap/CaptionWorkshop";
-import { getManagedWrap, setWrapDisabled } from "@/lib/wraps.functions";
+import { GiftActions } from "@/components/wrap/GiftActions";
+import { giftCardFields, giftUrl, type GiftCardFields } from "@/lib/gift-share";
+import { getManagedWrap, getWrap, setWrapDisabled } from "@/lib/wraps.functions";
 
 export const Route = createFileRoute("/manage/$slug")({
   head: () => ({
@@ -32,6 +34,20 @@ function ManagePage() {
   const [retry, setRetry] = useState(0);
   const fetchFn = useServerFn(getManagedWrap);
   const setFn = useServerFn(setWrapDisabled);
+  const viewFn = useServerFn(getWrap);
+  const [gift, setGift] = useState<GiftCardFields | null>(null);
+  const live = state && typeof state === "object" && !state.disabled;
+  useEffect(() => {
+    if (!live) return;
+    let on = true;
+    const url = giftUrl(window.location.origin, slug);
+    viewFn({ data: { slug } })
+      .then((w) => on && setGift(giftCardFields(w, url)))
+      .catch(() => on && setGift(null));
+    return () => {
+      on = false;
+    };
+  }, [live, slug, viewFn]);
 
   useEffect(() => {
     let active = true;
@@ -141,6 +157,12 @@ function ManagePage() {
                     : "Turn link off"}
               </Button>
             </div>
+            {!state.disabled && gift && (
+              <div className="mt-8">
+                <h2 className="mb-3 text-xl font-bold text-foreground">Give it again</h2>
+                <GiftActions gift={gift} />
+              </div>
+            )}
             {token && <CaptionWorkshop key={`${slug}-${token}`} slug={slug} token={token} />}
           </>
         )}
