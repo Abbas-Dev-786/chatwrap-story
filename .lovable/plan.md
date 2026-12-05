@@ -1,24 +1,31 @@
-# Submit Chatwrap to Netlify Unwrapped (Week 1)
+# Gift-themed polish for Chatwrap
 
-## Fit with the rules
-- Theme: **Gifting**. A wrap is a gift you make from a shared chat and send to a friend, partner or group.
-- Netlify primitive: **Netlify Server**. Netlify Functions render the share and manage pages and run publishing, while Netlify Blobs saves each approved wrap behind its private link. Without them nobody can send a wrap, so this counts as a core feature.
-- Free and live: there's no pricing or sign-in, and the paid AI captions stay off on Netlify.
-- Deadline: Monday Dec 7, 11:59pm PT. Nothing new gets deployed to production after you submit.
+Goal: make a wrap read as a present you make for someone and send, not a report about a chat. Wording and small visual touches only; parsing, publishing and storage stay as they are.
 
-## Steps
-1. **Lock the final version.** Redeploy the latest commit (with zip import and on-device AI) to chatwrapp.netlify.app. The live site still runs an older version.
-2. **Check the live site.** On the site, test a .txt import, a .zip import, the sample chat, review, publish, opening the share link and refreshing it, the manage link, turning a link off, and My wraps. Also check how it looks on a phone. Fix anything that breaks, then redeploy once more.
-3. **Gift-focused wording (small).** Change a few lines on the home page and the share screen to say "make it, send it as a gift" (for example "Wrap your year together and send it to them"). Keep the scrapbook design and make the copy sound human.
-4. **Share preview.** Set the page title, description and link preview text so a shared wrap link reads like a gift ("Someone made you a Chatwrap").
-5. **Submission write-up.** Draft the entry: the pitch, which theme, how it uses Netlify Server (Functions and Blobs), the privacy model (chats never leave the browser), a demo path using the sample chat, the live URL and the repo. Save it to your Files.
-6. **Freeze.** After you submit, make no production deploys until the winners are announced. Keep working in Lovable only if Netlify isn't set to auto-deploy, or pause auto-publishing in Netlify.
+## What changes
+
+1. **Home page**
+   - Headline and intro say it's for someone: "Make them a year they can open."
+   - Steps change to: Export the chat, Keep the good bits, Wrap it and send it.
+   - Example section heading becomes "This is what they unwrap."
+   - Add one handwritten aside next to the main button, for example "a gift that costs nothing".
+
+2. **Making a wrap**
+   - New "Who's it for?" field on the review step (optional, used on the opening card and the share text), plus an optional short note from the sender.
+   - Publish button becomes "Wrap it up & get the link"; the done screen says "It's wrapped." with "Send this to them" and "Keep this one for you (it lets you turn it off)".
+   - Ready-to-send message with a copy button: "I made you something. Open it when you have a minute: <link>".
+
+3. **Opening a wrap (recipient)**
+   - A new gift-tag opening card before the stories: "For [name], from [sender]" with the sender's note, a washi-taped tag and a "tap to unwrap" hint, plus a short ribbon-pull animation (skipped when motion is reduced).
+   - Last card ends with "Made for you by [sender]" and "Make one back" leading to the create page.
+
+4. **Share previews**
+   - Link previews read "Someone made you a Chatwrap" / "Open it, it's your year together." and do not include names or chat content.
+   - The page title and description change to the gift wording.
 
 ## Technical details
-- No changes to how wraps are stored. Blobs storage (`chatwrap-wraps`, strong consistency) is already the Netlify primitive in use.
-- Keep `CHATWRAP_AI_ENABLED` unset on Netlify so the app stays free with no spending.
-- Before freezing, turn off Netlify branch auto-deploys (or lock publishing), so a push from Lovable can't break the freeze rule.
-
-## Open points
-- Agent Runners isn't used. Netlify Server alone qualifies.
-- I need your Netlify team or project name and repo link for the write-up.
+- `recipientName` and `senderNote` are optional, length-limited fields added to the draft and to the published wrap schema; both go through the curation step (hidden-name substitution applies) inside `buildPublished`. Older wraps without them still open.
+- The gift-tag card goes in StorySlides/WrapPlayer as slide 0 and counts toward the progress bars.
+- Share-page meta uses fixed generic text, never wrap content.
+- Tests: the schema accepts wraps without the new fields, and hidden names are replaced inside recipientName and senderNote.
+- Afterward: redeploy to chatwrapp.netlify.app, check the live site, then stop deploying.
