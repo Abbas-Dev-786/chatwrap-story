@@ -9,6 +9,8 @@ import { WrapPlayer } from "@/components/wrap/WrapPlayer";
 import { LocalAnalysis } from "@/components/wrap/LocalAnalysis";
 import { analyze, coverageFor } from "@/lib/analyze";
 import { dayKey, isFullYear, validPeriod, yearPeriod, type Period } from "@/lib/period";
+import { applyTone, defaultRelationship, RELATIONSHIPS } from "@/lib/tone";
+import { LetterBox } from "@/components/wrap/LetterBox";
 import { buildPublished, cardDropReason, newDraft, type Draft } from "@/lib/curate";
 import { saveMyWrap } from "@/lib/my-wraps";
 import {
@@ -126,7 +128,13 @@ function CreatePage() {
     }
   };
 
-  const generate = (msgs: ParsedMessage[], p: Period, extraCards: Card[] = [], sampled = 0) => {
+  const generate = (
+    msgs: ParsedMessage[],
+    p: Period,
+    extraCards: Card[] = [],
+    sampled = 0,
+    moods: Map<string, string> = new Map(),
+  ) => {
     const content = analyze(msgs, p);
     if (content.cards.length === 0) {
       toast.error("We couldn't find readable messages in that period.");
@@ -136,11 +144,18 @@ function CreatePage() {
     content.title = (
       content.participants.length === 2 ? `${content.participants.join(" & ")}'s ${when}` : `Our ${when}`
     ).slice(0, 120);
-    content.cards.push(...extraCards);
+    for (const c of content.cards)
+      if (c.series) c.series = c.series.map((s) => (moods.has(s.key) ? { ...s, mood: moods.get(s.key) } : s));
+    // On-device quiz and story suggestions sit beside their sections; others go at the end.
+    for (const extra of extraCards) {
+      const at = content.cards.map((c) => c.section).lastIndexOf(extra.quiz ? "quiz" : extra.section);
+      if (at >= 0) content.cards.splice(at + 1, 0, extra);
+      else content.cards.push(extra);
+    }
     if (extraCards.length) toast.success(
       `${extraCards.length} local AI suggestions from ${sampled} sampled messages. Check them against their quotes.`,
     );
-    setDraft(newDraft(content));
+    setDraft(newDraft(applyTone(content, defaultRelationship(content.participants))));
     setStep("curate");
     window.scrollTo(0, 0);
   };
@@ -357,7 +372,7 @@ function CreatePage() {
                 </p>
                 <LocalAnalysis key={`${raw?.name}-${period.from}-${period.to}-${effectiveOrder}`}
                   messages={parsed.messages} year={period}
-                  onComplete={(cards, sampled) => generate(parsed.messages, period, cards, sampled)}
+                  onComplete={(cards, sampled, moods) => generate(parsed.messages, period, cards, sampled, moods)}
                   onInstant={() => generate(parsed.messages, period)} />
                 </>)}
               </div>
@@ -468,6 +483,31 @@ function Curate({
           }
           className="mt-2 w-full rounded-xl border border-input bg-background px-4 py-2.5 text-foreground"
         />
+        <fieldset className="mt-5">
+          <legend className="text-sm font-medium text-foreground">Who are they to you?</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {RELATIONSHIPS.map((r) => {
+              const on = (draft.content.relationship ?? "friend") === r.key;
+              return (
+                <button
+                  key={r.key}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setDraft({ ...draft, content: applyTone(draft.content, r.key) })}
+                  className={cn(
+                    "press rounded-full border px-3.5 py-1.5 text-sm transition-transform hover:-rotate-1",
+                    on ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground",
+                  )}
+                >
+                  {r.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            Changes the wording on the cards. Anything you rewrote yourself stays.
+          </p>
+        </fieldset>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           {(
             [
@@ -518,6 +558,7 @@ function Curate({
             stats card
           </label>
         )}
+        <LetterBox draft={draft} setDraft={setDraft} />
         <p className="mt-5 text-sm font-medium text-foreground">Names</p>
         <div className="mt-2 space-y-2">
           {draft.content.participants.map((p, i) => {

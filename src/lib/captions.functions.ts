@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { manageInput } from "./wrap-schema";
+import { CAPTION_TONES } from "./caption-suggestions";
 
 export const getCaptionAvailability = createServerFn({ method: "GET" }).handler(async () => {
   setResponseHeader("Cache-Control", "no-store");
@@ -10,7 +11,7 @@ export const getCaptionAvailability = createServerFn({ method: "GET" }).handler(
 });
 
 export const generateCaptionSuggestions = createServerFn({ method: "POST" })
-  .inputValidator((input) => manageInput.extend({ consent: z.literal(true) }).parse(input))
+  .inputValidator((input) => manageInput.extend({ consent: z.literal(true), tone: z.enum(CAPTION_TONES).optional() }).parse(input))
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "no-store");
     const { getWrapWorkflow } = await import("./wrap-backend.server");
@@ -19,5 +20,5 @@ export const generateCaptionSuggestions = createServerFn({ method: "POST" })
     const { captionsEnabled, suggestCaptions } = await import("./captions.server");
     if (!captionsEnabled())
       throw new Error("Caption suggestions aren't enabled for this site yet.");
-    return suggestCaptions(content);
+    return suggestCaptions(content, data.tone);
   });

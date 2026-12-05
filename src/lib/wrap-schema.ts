@@ -10,11 +10,22 @@ const quote = z.object({
 const card = z
   .object({
     id: z.string().max(40),
-    section: z.enum(["stats", "remember", "dictionary", "quiz", "awards", "little"]),
+    section: z.enum(["stats", "months", "remember", "dictionary", "quiz", "awards", "little"]),
     title: z.string().max(200),
     caption: z.string().max(600),
     quotes: z.array(quote).max(12),
     phrase: z.string().max(80).optional(),
+    series: z
+      .array(
+        z.object({
+          key: z.string().max(12),
+          label: z.string().max(16),
+          count: z.number().int().min(0),
+          mood: z.string().max(24).optional(),
+        }),
+      )
+      .max(60)
+      .optional(),
     phraseCount: z.number().optional(),
     stat: z
       .object({
@@ -41,6 +52,8 @@ const card = z
   .superRefine((value, ctx) => {
     if (value.section === "stats" && !value.stat)
       ctx.addIssue({ code: "custom", message: "A stats card needs its message counts." });
+    if (value.section === "months" && !value.series?.length)
+      ctx.addIssue({ code: "custom", message: "A months card needs its counts." });
     if (value.section === "quiz" && !value.quiz)
       ctx.addIssue({ code: "custom", message: "A quiz card needs its question and answer." });
     if (
@@ -54,8 +67,9 @@ const card = z
       });
     }
   })
-  .transform(({ phrase, phraseCount, stat, quiz, ...base }): Card => ({
+  .transform(({ phrase, phraseCount, stat, quiz, series, ...base }): Card => ({
     ...base,
+    ...(series !== undefined ? { series } : {}),
     ...(phrase !== undefined ? { phrase } : {}),
     ...(phraseCount !== undefined ? { phraseCount } : {}),
     ...(stat !== undefined ? { stat } : {}),
@@ -77,6 +91,8 @@ export const wrapSchema = z
         message: "The period must run forward and span at most ten years.",
       })
       .optional(),
+    relationship: z.enum(["partner", "family-parent", "family-child", "friend", "group"]).optional(),
+    letter: z.string().trim().max(800).optional(),
     recipientName: z.string().trim().max(60).optional(),
     senderName: z.string().trim().max(60).optional(),
     senderNote: z.string().trim().max(280).optional(),

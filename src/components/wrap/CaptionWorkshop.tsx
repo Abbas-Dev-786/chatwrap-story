@@ -5,7 +5,12 @@ import { LoaderCircle, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getCaptionAvailability, generateCaptionSuggestions } from "@/lib/captions.functions";
-import { applyCaptionSuggestions, type CaptionSuggestion } from "@/lib/caption-suggestions";
+import {
+  applyCaptionSuggestions,
+  CAPTION_TONES,
+  type CaptionSuggestion,
+  type CaptionTone,
+} from "@/lib/caption-suggestions";
 import type { WrapContent } from "@/lib/wrap-types";
 import { publishWrap } from "@/lib/wraps.functions";
 import { buildPublished, newDraft } from "@/lib/curate";
@@ -41,7 +46,7 @@ export function CaptionWorkshop({ slug, token }: { slug: string; token: string }
     [draft],
   );
   const suggestions = useMutation({
-    mutationFn: () => generate({ data: { slug, token, consent: true } }),
+    mutationFn: (tone: CaptionTone) => generate({ data: { slug, token, consent: true, tone } }),
     onSuccess: (result) => setDraft(result),
     onError: () => toast.error("Suggestions didn't finish. Your original wrap is unchanged."),
   });
@@ -84,14 +89,27 @@ export function CaptionWorkshop({ slug, token }: { slug: string; token: string }
             removed quotes and private evidence stay out. Nothing changes until I review and publish
             a copy.
           </label>
-          <Button
-            disabled={!consent || suggestions.isPending}
-            onClick={() => suggestions.mutate()}
-            className="rounded-full"
-          >
-            {suggestions.isPending ? <LoaderCircle className="animate-spin" /> : <Sparkles />}
-            {suggestions.isPending ? "Finding the words…" : "Suggest captions"}
-          </Button>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Caption tone">
+            {CAPTION_TONES.map((tone) => (
+              <Button
+                key={tone}
+                variant={suggestions.variables === tone ? "default" : "outline"}
+                disabled={!consent || suggestions.isPending}
+                onClick={() => suggestions.mutate(tone)}
+                className="rounded-full capitalize"
+              >
+                {suggestions.isPending && suggestions.variables === tone ? (
+                  <LoaderCircle className="animate-spin" />
+                ) : (
+                  <Sparkles />
+                )}
+                {tone}
+              </Button>
+            ))}
+          </div>
+          {suggestions.isPending && (
+            <p role="status" className="text-sm text-muted-foreground">Finding the words…</p>
+          )}
         </>
       )}
       {draft && preview && !copy && (

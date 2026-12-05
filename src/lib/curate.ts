@@ -46,7 +46,7 @@ export function cardDropReason(card: Card, d: Draft): string | null {
   const quotes = card.quotes.filter((q) => !d.removedQuotes.includes(q.id));
   if (card.quiz && d.removedQuotes.includes(card.quiz.revealQuoteId))
     return "Its quote was removed";
-  if (!card.stat && quotes.length === 0) return "All its quotes were removed";
+  if (!card.stat && !card.series && quotes.length === 0) return "All its quotes were removed";
   return null;
 }
 
@@ -77,6 +77,7 @@ export function buildPublished(d: Draft): WrapContent {
     };
     if (c.phrase) out.phrase = a(c.phrase);
     if (c.phraseCount !== undefined) out.phraseCount = c.phraseCount;
+    if (c.series) out.series = c.series.map((s) => (s.mood ? { ...s, mood: a(s.mood) } : { ...s }));
     if (c.stat) {
       const { sinceYear, ...stat } = c.stat;
       out.stat = {
@@ -106,7 +107,8 @@ export function buildPublished(d: Draft): WrapContent {
     const cleaned = label?.trim();
     out.period = cleaned ? { ...range, label: a(cleaned) } : range;
   }
-  for (const key of ["recipientName", "senderName", "senderNote"] as const) {
+  if (d.content.relationship) out.relationship = d.content.relationship;
+  for (const key of ["recipientName", "senderName", "senderNote", "letter"] as const) {
     const v = d.content[key]?.trim();
     if (v) out[key] = a(v);
   }

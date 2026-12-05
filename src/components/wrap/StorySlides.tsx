@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { Card, Quote, SectionKey, StatBlock, QuizBlock } from "@/lib/wrap-types";
 import { cn } from "@/lib/utils";
+import { toneLines, type Relationship } from "@/lib/tone";
 
 /* ------------------------------------------------------------ themes */
 
@@ -22,6 +23,13 @@ export const THEME: Record<
     bg: "bg-ink",
     fg: "text-cream",
     hand: "text-butter",
+    note: "bg-butter",
+    bubble: "bg-paper",
+  },
+  months: {
+    bg: "bg-cream",
+    fg: "text-ink",
+    hand: "text-flame",
     note: "bg-butter",
     bubble: "bg-paper",
   },
@@ -238,10 +246,12 @@ export function CoverSlide({
   to,
   from,
   note,
+  relationship,
 }: {
   title: string;
   year: number;
   people: string[];
+  relationship?: Relationship | undefined;
   to?: string | undefined;
   from?: string | undefined;
   note?: string | undefined;
@@ -263,9 +273,8 @@ export function CoverSlide({
           {note && <p className="mt-3 max-w-[26ch] break-words text-[15px] leading-snug">{note}</p>}
         </div>
       ) : (
-        <Hand className="text-flame -rotate-3 w-max" delay={100}>
-          someone made you
-          <br />a little something.
+        <Hand className="text-flame -rotate-3 w-max whitespace-pre-line" delay={100}>
+          {toneLines(relationship).cover}
         </Hand>
       )}
       <h1
@@ -289,8 +298,12 @@ export function EndSlide({
   year,
   custom,
   from,
+  letter,
+  relationship,
   onReplay,
 }: {
+  letter?: string | undefined;
+  relationship?: Relationship | undefined;
   year: number;
   custom?: boolean;
   from?: string | undefined;
@@ -304,8 +317,18 @@ export function EndSlide({
         {custom ? "us." : `${year}.`}
       </h2>
       <Hand className="mt-6 -rotate-2 text-butter" delay={250}>
-        {from ? `made for you by ${from}.` : custom ? "more of this, please." : "same time next year?"}
+        {from ? `made for you by ${from}.` : custom ? "more of this, please." : toneLines(relationship).end}
       </Hand>
+      {letter && (
+        <div
+          className="pop-in relative mt-7 max-w-[30ch] rotate-1 rounded-md bg-cream px-5 py-4 text-ink shadow-paper"
+          style={d(350)}
+        >
+          <span aria-hidden className="absolute -top-2.5 right-6 h-5 w-14 rotate-6 bg-butter/80" />
+          <p className="whitespace-pre-line break-words font-hand text-[22px] leading-snug">{letter}</p>
+          {from && <p className="mt-2 text-right font-hand text-[20px] opacity-70">— {from}</p>}
+        </div>
+      )}
       <div className="mt-10 flex flex-wrap items-center gap-3">
       <button
         type="button"
@@ -331,14 +354,16 @@ function StatsSlide({
   stat: s,
   people,
   scope,
+  relationship,
 }: {
   stat: StatBlock;
   people: string[];
   scope: string;
+  relationship?: Relationship | undefined;
 }) {
   const n = useCountUp(s.totalMessages);
-  const aside =
-    people.length === 2 ? "ok so. you two\ntalked a lot." : "ok so. you lot\ntalked a lot.";
+  const lines = toneLines(relationship);
+  const aside = people.length === 2 ? lines.stats2 : lines.statsN;
   return (
     <div className="flex h-full flex-col">
       <Hand className="w-max -rotate-3 whitespace-pre-line text-butter" delay={80}>
@@ -715,6 +740,7 @@ export function CardSlide({
   quizTotal,
   revealAll,
   scope = "this year",
+  relationship,
 }: {
   card: Card;
   people: string[];
@@ -722,6 +748,7 @@ export function CardSlide({
   quizTotal: number;
   revealAll?: boolean;
   scope?: string;
+  relationship?: Relationship | undefined;
 }) {
   if (card.quiz)
     return (
@@ -735,7 +762,9 @@ export function CardSlide({
     );
   switch (card.section) {
     case "stats":
-      return card.stat ? <StatsSlide stat={card.stat} people={people} scope={scope} /> : null;
+      return card.stat ? <StatsSlide stat={card.stat} people={people} scope={scope} relationship={relationship} /> : null;
+    case "months":
+      return card.series ? <MonthsSlide card={card} series={card.series} /> : null;
     case "remember":
       return <RememberSlide card={card} />;
     case "dictionary":
@@ -745,4 +774,55 @@ export function CardSlide({
     default:
       return <LittleSlide card={card} />;
   }
+}
+
+function MonthsSlide({ card, series }: { card: Card; series: NonNullable<Card["series"]> }) {
+  const max = Math.max(1, ...series.map((s) => s.count));
+  const moods = series.filter((s) => s.mood);
+  return (
+    <div className="flex h-full flex-col">
+      <p className="rise-in font-mono text-[11px] uppercase tracking-wider opacity-70">Our months</p>
+      <h2
+        className="rise-in mt-3 font-serif text-[44px] font-extrabold leading-[0.92] tracking-[-0.03em]"
+        style={d(100)}
+      >
+        {card.title}
+      </h2>
+      <div className="mt-8 flex h-44 items-end gap-[3px]" aria-hidden>
+        {series.map((s, i) => (
+          <div key={s.key} className="flex h-full min-w-0 flex-1 flex-col justify-end">
+            <div
+              className={cn("grow-up w-full rounded-t-sm", s.mood ? "bg-flame" : "bg-ink/80")}
+              style={{ height: `${Math.max(3, (s.count / max) * 100)}%`, ...d(200 + i * 40) }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1.5 flex gap-[3px] font-mono text-[9px] uppercase opacity-60" aria-hidden>
+        {series.map((s, i) => (
+          <span key={s.key} className="min-w-0 flex-1 truncate text-center">
+            {series.length <= 12 || i % 3 === 0 ? s.label.slice(0, 3) : ""}
+          </span>
+        ))}
+      </div>
+      <ul className="sr-only">
+        {series.map((s) => (
+          <li key={s.key}>
+            {s.label}: {s.count} messages{s.mood ? `, ${s.mood}` : ""}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-8 flex flex-col gap-3">
+        {moods.map((s, i) => (
+          <p
+            key={s.key}
+            className={cn("pop-in w-fit rounded-md px-3 py-1 font-hand text-[24px]", i ? "rotate-2 bg-mint" : "-rotate-2 bg-butter")}
+            style={d(700 + i * 200)}
+          >
+            {s.label}: {s.mood} · {s.count.toLocaleString()}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
 }

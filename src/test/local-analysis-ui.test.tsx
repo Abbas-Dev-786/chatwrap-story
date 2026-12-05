@@ -48,7 +48,7 @@ describe("local analysis consent and fallback", () => {
     const start = await screen.findByRole("button", { name: "Find deeper moments on this device" });
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(start);
-    await waitFor(() => expect(complete).toHaveBeenCalledWith(cards, 2));
+    await waitFor(() => expect(complete).toHaveBeenCalledWith(cards, 2, expect.any(Map)));
   });
   it("skipping a pending download aborts it before using instant analysis", async () => {
     engine.localGPUAvailable.mockResolvedValue(true);

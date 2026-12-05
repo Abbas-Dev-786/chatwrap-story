@@ -9,7 +9,7 @@ import type { LocalProgress } from "@/lib/local-analysis";
 export function LocalAnalysis({ messages, year, onComplete, onInstant }: {
   messages: ParsedMessage[];
   year: PeriodInput;
-  onComplete: (cards: Card[], sampled: number) => void;
+  onComplete: (cards: Card[], sampled: number, moods: Map<string, string>) => void;
   onInstant: () => void;
 }) {
   const [supported, setSupported] = useState<boolean | null>(null);
@@ -51,7 +51,7 @@ export function LocalAnalysis({ messages, year, onComplete, onInstant }: {
         setError("No extra moments were backed by the chat. Your instant wrap is still ready.");
         return;
       }
-      onComplete(result.cards, result.sampled);
+      onComplete(result.cards, result.sampled, result.moods ?? new Map());
     } catch {
       if (!attempt.signal.aborted)
         setError("This device couldn't finish local analysis. Try again, or use your instant wrap below.");

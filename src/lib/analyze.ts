@@ -142,6 +142,18 @@ export function analyze(all: ParsedMessage[], periodInput: PeriodInput): WrapCon
     evidence: busiestMsgs.slice(0, 40).map(toQuote),
   });
 
+  // ---------- Our months: exact counts per month (or per week for short periods)
+  const series = monthSeries(msgs, period.from, period.to);
+  if (series.length >= 3)
+    cards.push({
+      id: cid("months"),
+      section: "months",
+      title: custom ? "How it went" : "How the year went",
+      caption: "",
+      quotes: [],
+      series,
+    });
+
   // ---------- Remember When?
   const plans = msgs.filter((m) => PLAN.test(m.text) && m.text.length < 220 && m.text.length > 12);
   const used = new Set<string>();
@@ -174,6 +186,7 @@ export function analyze(all: ParsedMessage[], periodInput: PeriodInput): WrapCon
       section: "remember",
       title: `The ${topic.charAt(0).toUpperCase() + topic.slice(1)} plan`,
       caption: "and then it actually happened.",
+      kind: "remember-done",
       quotes: [toQuote(p), toQuote(later)],
     });
   }
@@ -188,6 +201,8 @@ export function analyze(all: ParsedMessage[], periodInput: PeriodInput): WrapCon
         section: "remember",
         title: "An idea worth remembering",
         caption: `One of the plans you floated ${scope}.`,
+        kind: "remember-idea",
+        vars: { scope },
         quotes: [toQuote(idea)],
       });
   }
@@ -238,6 +253,7 @@ export function analyze(all: ParsedMessage[], periodInput: PeriodInput): WrapCon
       phrase: c.w,
       phraseCount: c.count,
       caption: custom ? "kept turning up, again and again." : "kept turning up, all year long.",
+      kind: "dict",
       quotes: examples.map(toQuote),
     });
   }
@@ -300,6 +316,8 @@ export function analyze(all: ParsedMessage[], periodInput: PeriodInput): WrapCon
       section: "awards",
       title: "Best Punchline",
       caption: `Awarded to ${best.m.author}.`,
+      kind: "punchline",
+      vars: { name: best.m.author },
       quotes: msgs.slice(idx, idx + 3).map(toQuote),
     });
   }
@@ -316,6 +334,8 @@ export function analyze(all: ParsedMessage[], periodInput: PeriodInput): WrapCon
         section: "awards",
         title: "Night Owl",
         caption: `${top[0]} sent ${top[1]} messages between midnight and 4am.`,
+        kind: "nightowl",
+        vars: { name: top[0], count: String(top[1]) },
         quotes: [toQuote(sample)],
       });
   }
@@ -327,6 +347,8 @@ export function analyze(all: ParsedMessage[], periodInput: PeriodInput): WrapCon
       section: "awards",
       title: "The Storyteller",
       caption: `The longest message ${custom ? "of the stretch" : "of the year"}, from ${longest.author}.`,
+      kind: "storyteller",
+      vars: { name: longest.author },
       quotes: [toQuote(longest)],
     });
   cards.push(...awards);
@@ -357,6 +379,7 @@ export function analyze(all: ParsedMessage[], periodInput: PeriodInput): WrapCon
       section: "little",
       title: "Before and after",
       caption: "a nudge before, a check-in after.",
+      kind: "beforeafter",
       quotes: [toQuote(m), toQuote(follow)],
     });
   }
@@ -379,6 +402,8 @@ export function analyze(all: ParsedMessage[], periodInput: PeriodInput): WrapCon
         section: "little",
         title: `“${top[0]}”`,
         caption: `Said ${top[1]} times ${scope}.`,
+        kind: "care",
+        vars: { count: String(top[1]), scope },
         quotes: ex.map(toQuote),
       });
     }
@@ -386,4 +411,47 @@ export function analyze(all: ParsedMessage[], periodInput: PeriodInput): WrapCon
   cards.push(...little);
 
   return { title: `Our ${year}`, year, participants, cards, ...extra };
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Buckets messages by month, or by week when the period is under ~2 months. Labels come from rules; on-device AI may reword them later. */
+export function monthSeries(msgs: ParsedMessage[], from: string, to: string) {
+  const start = new Date(`${from}T00:00:00`);
+  const end = new Date(`${to}T23:59:59`);
+  const weekly = end.getTime() - start.getTime() < 62 * 864e5;
+  const buckets: { key: string; label: string; count: number; mood?: string }[] = [];
+  const index = new Map<string, number>();
+  if (weekly) {
+    for (let t = start.getTime(), i = 0; t <= end.getTime() && i < 60; t += 7 * 864e5, i++) {
+      const k = `w${i + 1}`;
+      index.set(k, buckets.length);
+      buckets.push({ key: k, label: `Wk ${i + 1}`, count: 0 });
+    }
+  } else {
+    const c = new Date(start.getFullYear(), start.getMonth(), 1);
+    while (c <= end && buckets.length < 60) {
+      const k = `${c.getFullYear()}-${String(c.getMonth() + 1).padStart(2, "0")}`;
+      index.set(k, buckets.length);
+      const span = start.getFullYear() !== end.getFullYear();
+      buckets.push({ key: k, label: `${MONTHS[c.getMonth()]}${span ? ` ’${String(c.getFullYear()).slice(2)}` : ""}`, count: 0 });
+      c.setMonth(c.getMonth() + 1);
+    }
+  }
+  for (const m of msgs) {
+    const k = weekly
+      ? `w${Math.floor((m.date.getTime() - start.getTime()) / (7 * 864e5)) + 1}`
+      : `${m.date.getFullYear()}-${String(m.date.getMonth() + 1).padStart(2, "0")}`;
+    const i = index.get(k);
+    const b = i === undefined ? undefined : buckets[i];
+    if (b) b.count++;
+  }
+  if (buckets.length >= 3) {
+    const avg = buckets.reduce((s, b) => s + b.count, 0) / buckets.length;
+    const top = buckets.reduce((a, b) => (b.count > a.count ? b : a));
+    const low = buckets.reduce((a, b) => (b.count < a.count ? b : a));
+    if (top.count > 0) top.mood = top.count >= avg * 1.5 ? "chaotic" : "the busy one";
+    if (low !== top && low.count <= avg * 0.5) low.mood = "quiet spell";
+  }
+  return buckets;
 }

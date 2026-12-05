@@ -1,4 +1,9 @@
-import { selectLocalWindows, validatedLocalCards, type LocalProgress, type LocalWorkerReply } from "./local-analysis";
+import {
+  selectLocalWindows, validatedLetter, validatedLocalCards, validatedMoods,
+  type LocalProgress, type LocalWorkerReply, type LocalWorkerRequest, type MonthSummary,
+} from "./local-analysis";
+import { monthSeries } from "./analyze";
+import { inPeriod, toPeriod } from "./period";
 import type { ParsedMessage } from "./parse-whatsapp";
 import type { PeriodInput } from "./period";
 
@@ -11,17 +16,16 @@ export async function localGPUAvailable(): Promise<boolean> {
   } catch { return false; }
 }
 
-export async function runLocalAnalysis(
-  messages: ParsedMessage[], year: PeriodInput, signal: AbortSignal,
+type ResultReply = Extract<LocalWorkerReply, { type: "result" }>;
+
+/** One dedicated Worker per task; always terminated on success, error, cancel or timeout. */
+function runWorker(
+  request: LocalWorkerRequest,
+  signal: AbortSignal,
   onProgress: (value: LocalProgress) => void,
-) {
-  if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
-  if (!await localGPUAvailable()) throw new Error("Local AI unavailable");
-  if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
-  const windows = selectLocalWindows(messages, year);
-  if (!windows.length) throw new Error("No readable conversations");
+): Promise<ResultReply> {
   const worker = new Worker(new URL("./local-analysis-worker.ts", import.meta.url), { type: "module" });
-  return new Promise<{ cards: ReturnType<typeof validatedLocalCards>; sampled: number }>((resolve, reject) => {
+  return new Promise<ResultReply>((resolve, reject) => {
     const cleanup = () => {
       clearTimeout(timer);
       signal.removeEventListener("abort", abort);
@@ -36,14 +40,42 @@ export async function runLocalAnalysis(
     worker.onmessage = ({ data }: MessageEvent<LocalWorkerReply>) => {
       if (data.type === "progress") onProgress(data.value);
       else if (data.type === "error") fail(new Error("Local AI unavailable"));
-      else if (data.type === "result") {
-        try {
-          const cards = validatedLocalCards(data.outputs, windows, messages, year);
-          cleanup();
-          resolve({ cards, sampled: windows.reduce((sum, window) => sum + window.messages.length, 0) });
-        } catch { fail(new Error("Invalid local result")); }
-      }
+      else { cleanup(); resolve(data); }
     };
-    worker.postMessage({ windows });
+    worker.postMessage(request);
   });
+}
+
+const guard = async (signal: AbortSignal) => {
+  if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
+  if (!await localGPUAvailable()) throw new Error("Local AI unavailable");
+  if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
+};
+
+export async function runLocalAnalysis(
+  messages: ParsedMessage[], period: PeriodInput, signal: AbortSignal,
+  onProgress: (value: LocalProgress) => void,
+) {
+  await guard(signal);
+  const windows = selectLocalWindows(messages, period);
+  if (!windows.length) throw new Error("No readable conversations");
+  const p = toPeriod(period);
+  const months: MonthSummary[] = monthSeries(
+    messages.filter((m) => inPeriod(m.date, p) && !m.isMedia && m.text.trim()), p.from, p.to,
+  ).map(({ key, label, count }) => ({ key, label, count }));
+  const reply = await runWorker({ task: "analyze", windows, months: months.length >= 3 ? months : undefined }, signal, onProgress);
+  return {
+    cards: validatedLocalCards(reply.outputs, windows, messages, period),
+    moods: validatedMoods(reply.mood, months),
+    sampled: windows.reduce((sum, window) => sum + window.messages.length, 0),
+  };
+}
+
+/** Drafts the closing note from already-approved, name-hidden card text only. */
+export async function runLocalLetter(
+  facts: string[], hint: string, signal: AbortSignal, onProgress: (value: LocalProgress) => void,
+) {
+  await guard(signal);
+  const reply = await runWorker({ task: "letter", facts: facts.slice(0, 30).map((f) => f.slice(0, 300)), hint }, signal, onProgress);
+  return validatedLetter(reply.outputs[0]);
 }

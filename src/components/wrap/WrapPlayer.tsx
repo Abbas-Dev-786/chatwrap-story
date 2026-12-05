@@ -122,6 +122,7 @@ export function WrapPlayer({
             to={wrap.recipientName}
             from={wrap.senderName}
             note={wrap.senderNote}
+            relationship={wrap.relationship}
           />}
         {card && (
           <CardSlide
@@ -129,6 +130,7 @@ export function WrapPlayer({
             people={wrap.participants}
             quizNumber={quizIds.indexOf(card.id) + 1}
             quizTotal={quizIds.length}
+            relationship={wrap.relationship}
             scope={custom ? (wrap.period?.label?.trim() ? "in that time" : "in these months") : scopePhrase(span)}
             {...(revealAll ? { revealAll } : {})}
           />
@@ -138,6 +140,8 @@ export function WrapPlayer({
             year={wrap.year}
             custom={custom}
             from={wrap.senderName}
+            letter={wrap.letter}
+            relationship={wrap.relationship}
             onReplay={() => {
               setI(0);
               setRound((r) => r + 1);

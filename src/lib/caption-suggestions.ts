@@ -27,3 +27,6 @@ export function applyCaptionSuggestions(
     cards: content.cards.map((card) => ({ ...card, caption: edits.get(card.id) ?? card.caption })),
   });
 }
+
+export const CAPTION_TONES = ["sweet", "funny", "dry", "heartfelt"] as const;
+export type CaptionTone = (typeof CAPTION_TONES)[number];
