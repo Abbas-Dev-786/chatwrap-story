@@ -3,7 +3,9 @@ import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { SiteHeader } from "@/components/wrap/SiteHeader";
+import { CaptionWorkshop } from "@/components/wrap/CaptionWorkshop";
 import { getManagedWrap, setWrapDisabled } from "@/lib/wraps.functions";
 
 export const Route = createFileRoute("/manage/$slug")({
@@ -12,7 +14,7 @@ export const Route = createFileRoute("/manage/$slug")({
       { title: "Manage your wrap · Chatwrap" },
       { name: "description", content: "Copy or turn off your wrap's link." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Manage your wrap" },
+      { property: "og:title", content: "Manage your wrap · Chatwrap" },
       { property: "og:description", content: "Copy or turn off your wrap's link." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -21,72 +23,126 @@ export const Route = createFileRoute("/manage/$slug")({
   component: ManagePage,
 });
 
+type ManageState = { title: string; disabled: boolean } | "missing" | "error" | null;
+
 function ManagePage() {
   const { slug } = Route.useParams();
   const [token, setToken] = useState<string | null>(null);
-  const [state, setState] = useState<{ title: string; disabled: boolean } | "missing" | null>(null);
+  const [state, setState] = useState<ManageState>(null);
+  const [retry, setRetry] = useState(0);
   const fetchFn = useServerFn(getManagedWrap);
   const setFn = useServerFn(setWrapDisabled);
 
   useEffect(() => {
-    const t = window.location.hash.slice(1);
-    setToken(t);
-    if (!t) return setState("missing");
-    fetchFn({ data: { slug, token: t } })
-      .then((r) => setState(r.found ? { title: r.title, disabled: r.disabled } : "missing"))
-      .catch(() => setState("missing"));
-  }, [slug, fetchFn]);
+    let active = true;
+    const load = () => {
+      const t = window.location.hash.slice(1);
+      setToken(t);
+      setState(null);
+      if (!t) {
+        setState("missing");
+        return;
+      }
+      fetchFn({ data: { slug, token: t } })
+        .then((result) => {
+          if (active && window.location.hash.slice(1) === t)
+            setState(result.found ? { title: result.title, disabled: result.disabled } : "missing");
+        })
+        .catch(() => {
+          if (active && window.location.hash.slice(1) === t) setState("error");
+        });
+    };
+    load();
+    window.addEventListener("hashchange", load);
+    return () => {
+      active = false;
+      window.removeEventListener("hashchange", load);
+    };
+  }, [slug, fetchFn, retry]);
 
   const toggle = useMutation({
     mutationFn: (disabled: boolean) => setFn({ data: { slug, token: token ?? "", disabled } }),
-    onSuccess: (r) => {
-      setState((s) => (s && s !== "missing" ? { ...s, disabled: r.disabled } : s));
-      toast.success(r.disabled ? "Link turned off" : "Link turned back on");
+    onSuccess: (result) => {
+      setState((current) =>
+        current && typeof current === "object"
+          ? { ...current, disabled: result.disabled }
+          : current,
+      );
+      toast.success(result.disabled ? "Link turned off" : "Link turned back on");
     },
     onError: () => toast.error("Couldn't update the link. Try again."),
   });
 
-  const viewUrl = typeof window !== "undefined" ? `${window.location.origin}/w/${slug}` : "";
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/w/${slug}`);
+      toast.success("Link copied");
+    } catch {
+      toast.error("Couldn't copy automatically. Open the wrap and copy its address instead.");
+    }
+  };
 
   return (
     <div className="dots min-h-screen bg-board text-ink">
       <SiteHeader />
       <main className="mx-auto max-w-xl px-5 py-10">
-        {state === null && <p className="text-muted-foreground">Loading…</p>}
-        {state === "missing" && (
-          <p className="text-foreground">This management link isn't valid. Use the full link you saved when you published.</p>
+        {state === null && (
+          <p role="status" className="text-muted-foreground">
+            Loading…
+          </p>
         )}
-        {state && state !== "missing" && (
-          <div className="rounded-3xl bg-paper shadow-paper p-8">
-            <h1 className="text-3xl font-bold tracking-[-0.02em] text-foreground">{state.title}</h1>
+        {state === "missing" && (
+          <p className="text-foreground">
+            This management link isn't valid. Use the full private link you saved when you
+            published.
+          </p>
+        )}
+        {state === "error" && (
+          <div className="space-y-4">
+            <p role="alert" className="text-foreground">
+              We couldn't load your wrap right now. Your private link may still be valid.
+            </p>
+            <Button variant="outline" onClick={() => setRetry((value) => value + 1)}>
+              Try again
+            </Button>
+          </div>
+        )}
+        {state && typeof state === "object" && (
+          <>
+            <h1 className="break-words text-3xl font-bold text-foreground">{state.title}</h1>
             <p className="mt-2 text-muted-foreground">
-              {state.disabled ? "The link is off. Nobody can open it." : "The link is on. Anyone who has it can view the wrap."}
+              {state.disabled
+                ? "The link is off. New visitors can't open it."
+                : "The link is on. Anyone who has it can view the wrap."}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               {!state.disabled && (
                 <>
-                  <button
-                    type="button"
-                    className="press rounded-full bg-primary px-5 py-2.5 text-primary-foreground"
-                    onClick={() => navigator.clipboard.writeText(viewUrl).then(() => toast.success("Link copied"))}
-                  >
+                  <Button onClick={copy} className="rounded-full">
                     Copy share link
-                  </button>
-                  <Link to="/w/$slug" params={{ slug }} className="rounded-full border border-border px-5 py-2.5 text-foreground">
-                    Open wrap
-                  </Link>
+                  </Button>
+                  <Button asChild variant="outline" className="rounded-full">
+                    <Link to="/w/$slug" params={{ slug }}>
+                      Open wrap
+                    </Link>
+                  </Button>
                 </>
               )}
-              <button
-                type="button"
+              <Button
+                variant="outline"
                 disabled={toggle.isPending}
                 onClick={() => toggle.mutate(!state.disabled)}
-                className="rounded-full border border-destructive/50 px-5 py-2.5 text-destructive disabled:opacity-50"
+                className="rounded-full border-destructive/50 text-destructive"
               >
-                {state.disabled ? "Turn link back on" : "Turn link off"}
-              </button>
+                {toggle.isPending
+                  ? "Updating…"
+                  : state.disabled
+                    ? "Turn link back on"
+                    : "Turn link off"}
+              </Button>
             </div>
-          </div>
+            {token && <CaptionWorkshop key={`${slug}-${token}`} slug={slug} token={token} />}
+          </>
         )}
       </main>
     </div>

@@ -17,11 +17,15 @@ export interface ParseResult {
 
 // [31/12/26, 21:41:05] Name: text   (iOS)
 // 31/12/26, 21:41 - Name: text      (Android)
-const IOS = /^\u200e?\[(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([APap]\.?\s?[Mm]\.?)?\]\s(.*)$/;
-const ANDROID = /^\u200e?(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([APap]\.?\s?[Mm]\.?)?\s[-–]\s(.*)$/;
+const IOS =
+  /^\u200e?\[(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([APap]\.?\s?[Mm]\.?)?\]\s(.*)$/;
+const ANDROID =
+  /^\u200e?(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([APap]\.?\s?[Mm]\.?)?\s[-–]\s(.*)$/;
 
-const MEDIA = /(<media omitted>|image omitted|video omitted|audio omitted|sticker omitted|gif omitted|document omitted|<attached:|\.(jpg|jpeg|png|webp|opus|mp4) \(file attached\))/i;
-const SYSTEM_HINTS = /(end-to-end encrypted|created group|added|left$|removed|changed the subject|changed this group|changed the group|security code changed|joined using this group|deleted this message|this message was deleted)/i;
+const MEDIA =
+  /(<media omitted>|image omitted|video omitted|audio omitted|sticker omitted|gif omitted|document omitted|<attached:|\.(jpg|jpeg|png|webp|opus|mp4) \(file attached\))/i;
+const SYSTEM_HINTS =
+  /(end-to-end encrypted|created group|added|left$|removed|changed the subject|changed this group|changed the group|security code changed|joined using this group|deleted this message|this message was deleted)/i;
 
 interface RawHeader {
   a: number;
@@ -35,7 +39,8 @@ interface RawHeader {
 }
 
 function matchHeader(line: string): RawHeader | null {
-  const m = IOS.exec(line) ?? ANDROID.exec(line);
+  const normalized = line.replace(/^\ufeff/, "").replace(/[\u202f\u00a0]/g, " ");
+  const m = IOS.exec(normalized) ?? ANDROID.exec(normalized);
   if (!m) return null;
   return {
     a: Number(m[1]),
@@ -89,7 +94,20 @@ export function parseWhatsApp(text: string, order: DateOrder): ParseResult {
       if (!pm && hour === 12) hour = 0;
     }
     const date = new Date(year, month - 1, day, hour, h.m, h.s);
-    if (Number.isNaN(date.getTime()) || month > 12 || day > 31) {
+    if (
+      Number.isNaN(date.getTime()) ||
+      month < 1 ||
+      month > 12 ||
+      day < 1 ||
+      day > 31 ||
+      date.getFullYear() !== year ||
+      date.getMonth() !== month - 1 ||
+      date.getDate() !== day ||
+      h.m > 59 ||
+      h.s > 59 ||
+      hour > 23 ||
+      (h.ampm && (h.h < 1 || h.h > 12))
+    ) {
       skippedLines++;
       current = null;
       continue;
@@ -100,7 +118,10 @@ export function parseWhatsApp(text: string, order: DateOrder): ParseResult {
       current = null;
       continue;
     }
-    const author = h.rest.slice(0, sep).replace(/^\u200e/, "").trim();
+    const author = h.rest
+      .slice(0, sep)
+      .replace(/^\u200e/, "")
+      .trim();
     const body = h.rest.slice(sep + 2).replace(/\u200e/g, "");
     if (SYSTEM_HINTS.test(body) && body.length < 60 && /deleted/i.test(body)) {
       systemCount++;
@@ -132,5 +153,7 @@ export function yearsIn(messages: ParsedMessage[]): { year: number; count: numbe
     const y = m.date.getFullYear();
     map.set(y, (map.get(y) ?? 0) + 1);
   }
-  return [...map.entries()].map(([year, count]) => ({ year, count })).sort((a, b) => b.year - a.year);
+  return [...map.entries()]
+    .map(([year, count]) => ({ year, count }))
+    .sort((a, b) => b.year - a.year);
 }

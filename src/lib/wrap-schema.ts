@@ -37,6 +37,22 @@ const card = z
       })
       .optional(),
   })
+  .superRefine((value, ctx) => {
+    if (value.section === "stats" && !value.stat)
+      ctx.addIssue({ code: "custom", message: "A stats card needs its message counts." });
+    if (value.section === "quiz" && !value.quiz)
+      ctx.addIssue({ code: "custom", message: "A quiz card needs its question and answer." });
+    if (
+      value.quiz &&
+      (value.quiz.answerIndex >= value.quiz.choices.length ||
+        !value.quotes.some((q) => q.id === value.quiz?.revealQuoteId))
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: "The quiz answer must match an included quote and choice.",
+      });
+    }
+  })
   .transform(({ phrase, phraseCount, stat, quiz, ...base }): Card => ({
     ...base,
     ...(phrase !== undefined ? { phrase } : {}),
@@ -44,12 +60,17 @@ const card = z
     ...(stat !== undefined ? { stat } : {}),
     ...(quiz !== undefined ? { quiz } : {}),
   }));
-export const wrapSchema = z.object({
-  title: z.string().min(1).max(120),
-  year: z.number().int(),
-  participants: z.array(z.string().max(80)).max(60),
-  cards: z.array(card).min(1).max(40),
-});
+export const wrapSchema = z
+  .object({
+    title: z.string().trim().min(1, "Give your wrap a title.").max(120),
+    year: z.number().int(),
+    participants: z.array(z.string().max(80)).max(60),
+    cards: z.array(card).min(1).max(40),
+  })
+  .superRefine((value, ctx) => {
+    if (new Set(value.cards.map((item) => item.id)).size !== value.cards.length)
+      ctx.addIssue({ code: "custom", message: "Each card must have a unique ID." });
+  });
 
 export const slugSchema = z
   .string()

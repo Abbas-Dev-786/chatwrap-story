@@ -8,12 +8,29 @@ const KEY = "chatwrap:my-wraps";
 
 export function loadMyWraps(): SavedWrap[] {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "[]") as SavedWrap[];
+    const parsed: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is SavedWrap =>
+        item !== null &&
+        typeof item === "object" &&
+        typeof item.slug === "string" &&
+        /^[A-Za-z0-9_-]{8,40}$/.test(item.slug) &&
+        typeof item.token === "string" &&
+        item.token.length >= 16 &&
+        typeof item.title === "string" &&
+        typeof item.createdAt === "string",
+    );
   } catch {
     return [];
   }
 }
-export function saveMyWrap(w: SavedWrap) {
-  const all = loadMyWraps().filter((x) => x.slug !== w.slug);
-  localStorage.setItem(KEY, JSON.stringify([w, ...all]));
+export function saveMyWrap(w: SavedWrap): boolean {
+  try {
+    const all = loadMyWraps().filter((x) => x.slug !== w.slug);
+    localStorage.setItem(KEY, JSON.stringify([w, ...all]));
+    return true;
+  } catch {
+    return false;
+  }
 }

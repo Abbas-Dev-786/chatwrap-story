@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CreateRouteImport } from './routes/create'
+import { Route as MyWrapsRouteImport } from './routes/my-wraps'
 import { Route as ManageSlugRouteImport } from './routes/manage.$slug'
 import { Route as WSlugRouteImport } from './routes/w.$slug'
 
@@ -22,6 +23,11 @@ const IndexRoute = IndexRouteImport.update({
 const CreateRoute = CreateRouteImport.update({
   id: '/create',
   path: '/create',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyWrapsRoute = MyWrapsRouteImport.update({
+  id: '/my-wraps',
+  path: '/my-wraps',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ManageSlugRoute = ManageSlugRouteImport.update({
@@ -38,12 +44,14 @@ const WSlugRoute = WSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/create': typeof CreateRoute
+  '/my-wraps': typeof MyWrapsRoute
   '/manage/$slug': typeof ManageSlugRoute
   '/w/$slug': typeof WSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/create': typeof CreateRoute
+  '/my-wraps': typeof MyWrapsRoute
   '/manage/$slug': typeof ManageSlugRoute
   '/w/$slug': typeof WSlugRoute
 }
@@ -51,20 +59,22 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/create': typeof CreateRoute
+  '/my-wraps': typeof MyWrapsRoute
   '/manage/$slug': typeof ManageSlugRoute
   '/w/$slug': typeof WSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/create' | '/manage/$slug' | '/w/$slug'
+  fullPaths: '/' | '/create' | '/my-wraps' | '/manage/$slug' | '/w/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/create' | '/manage/$slug' | '/w/$slug'
-  id: '__root__' | '/' | '/create' | '/manage/$slug' | '/w/$slug'
+  to: '/' | '/create' | '/my-wraps' | '/manage/$slug' | '/w/$slug'
+  id: '__root__' | '/' | '/create' | '/my-wraps' | '/manage/$slug' | '/w/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CreateRoute: typeof CreateRoute
+  MyWrapsRoute: typeof MyWrapsRoute
   ManageSlugRoute: typeof ManageSlugRoute
   WSlugRoute: typeof WSlugRoute
 }
@@ -83,6 +93,13 @@ declare module '@tanstack/react-router' {
       path: '/create'
       fullPath: '/create'
       preLoaderRoute: typeof CreateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-wraps': {
+      id: '/my-wraps'
+      path: '/my-wraps'
+      fullPath: '/my-wraps'
+      preLoaderRoute: typeof MyWrapsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/manage/$slug': {
@@ -105,6 +122,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CreateRoute: CreateRoute,
+  MyWrapsRoute: MyWrapsRoute,
   ManageSlugRoute: ManageSlugRoute,
   WSlugRoute: WSlugRoute,
 }

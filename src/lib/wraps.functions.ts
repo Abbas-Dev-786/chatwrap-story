@@ -5,12 +5,24 @@ import { z } from "zod";
 import { manageInput, slugSchema, wrapSchema } from "./wrap-schema";
 
 export const publishWrap = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ content: wrapSchema }).parse(input))
+  .inputValidator((input) =>
+    z
+      .object({
+        content: wrapSchema,
+        attempt: z
+          .object({
+            slug: z.string().regex(/^[A-Za-z0-9_-]{16}$/),
+            manageToken: z.string().regex(/^[A-Za-z0-9_-]{32}$/),
+          })
+          .optional(),
+      })
+      .parse(input),
+  )
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "no-store");
     try {
       const { getWrapWorkflow } = await import("./wrap-backend.server");
-      return await (await getWrapWorkflow()).publish(data.content);
+      return await (await getWrapWorkflow()).publish(data.content, data.attempt);
     } catch {
       // Never log chat content, management tokens, or provider credentials.
       console.error("Wrap publication failed.");

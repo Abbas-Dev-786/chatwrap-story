@@ -115,6 +115,17 @@ describe("wrap publishing and management", () => {
     await expect(createWrapWorkflow(store).publish(content)).rejects.toThrow("couldn't publish");
     expect(store.create).toHaveBeenCalledTimes(3);
   });
+  it("returns the same private link on a retried publication without creating another wrap", async () => {
+    const { workflow, records } = fixture();
+    const attempt = { slug: "testretry12345678", manageToken: "test-management-secret-for-retry1" };
+    const first = await workflow.publish(content, attempt);
+    expect(await workflow.publish(content, attempt)).toEqual(first);
+    expect(records.size).toBe(1);
+    await expect(workflow.publish({ ...content, title: "Changed" }, attempt)).rejects.toThrow(
+      "conflicts",
+    );
+    expect(records.get(first.slug)?.content.title).toBe("Our 2026");
+  });
 });
 
 const blobs = vi.hoisted(() => ({ get: vi.fn(), getWithMetadata: vi.fn(), setJSON: vi.fn() }));

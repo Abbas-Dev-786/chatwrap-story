@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import type { Card, Quote, SectionKey } from "@/lib/wrap-types";
+import type { Card, Quote, SectionKey, StatBlock, QuizBlock } from "@/lib/wrap-types";
 import { cn } from "@/lib/utils";
 
 /* ------------------------------------------------------------ themes */
@@ -7,34 +7,114 @@ import { cn } from "@/lib/utils";
 export type SlideTheme = SectionKey | "cover" | "end";
 
 /** One bold colour per section. Text colour drives bars and muted text via currentColor. */
-export const THEME: Record<SlideTheme, { bg: string; fg: string; hand: string; note: string; bubble: string }> = {
-  cover: { bg: "bg-cream", fg: "text-ink", hand: "text-flame", note: "bg-butter", bubble: "bg-paper" },
-  stats: { bg: "bg-ink", fg: "text-cream", hand: "text-butter", note: "bg-butter", bubble: "bg-paper" },
-  remember: { bg: "bg-butter", fg: "text-ink", hand: "text-flame", note: "bg-paper", bubble: "bg-paper" },
-  dictionary: { bg: "bg-pink", fg: "text-ink", hand: "text-flame", note: "bg-butter", bubble: "bg-paper" },
-  quiz: { bg: "bg-flame", fg: "text-cream", hand: "text-butter", note: "bg-butter", bubble: "bg-paper" },
-  awards: { bg: "bg-midnight", fg: "text-cream", hand: "text-butter", note: "bg-butter", bubble: "bg-paper" },
-  little: { bg: "bg-mint", fg: "text-ink", hand: "text-flame", note: "bg-butter", bubble: "bg-paper" },
-  end: { bg: "bg-ink", fg: "text-cream", hand: "text-butter", note: "bg-butter", bubble: "bg-paper" },
+export const THEME: Record<
+  SlideTheme,
+  { bg: string; fg: string; hand: string; note: string; bubble: string }
+> = {
+  cover: {
+    bg: "bg-cream",
+    fg: "text-ink",
+    hand: "text-flame",
+    note: "bg-butter",
+    bubble: "bg-paper",
+  },
+  stats: {
+    bg: "bg-ink",
+    fg: "text-cream",
+    hand: "text-butter",
+    note: "bg-butter",
+    bubble: "bg-paper",
+  },
+  remember: {
+    bg: "bg-butter",
+    fg: "text-ink",
+    hand: "text-flame",
+    note: "bg-paper",
+    bubble: "bg-paper",
+  },
+  dictionary: {
+    bg: "bg-pink",
+    fg: "text-ink",
+    hand: "text-flame",
+    note: "bg-butter",
+    bubble: "bg-paper",
+  },
+  quiz: {
+    bg: "bg-flame",
+    fg: "text-cream",
+    hand: "text-butter",
+    note: "bg-butter",
+    bubble: "bg-paper",
+  },
+  awards: {
+    bg: "bg-midnight",
+    fg: "text-cream",
+    hand: "text-butter",
+    note: "bg-butter",
+    bubble: "bg-paper",
+  },
+  little: {
+    bg: "bg-mint",
+    fg: "text-ink",
+    hand: "text-flame",
+    note: "bg-butter",
+    bubble: "bg-paper",
+  },
+  end: {
+    bg: "bg-ink",
+    fg: "text-cream",
+    hand: "text-butter",
+    note: "bg-butter",
+    bubble: "bg-paper",
+  },
 };
 
 const d = (ms: number): CSSProperties => ({ ["--d" as string]: `${ms}ms` });
 
-const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const day = (iso: string) =>
+  new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 const dayYear = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 const time = (iso: string) =>
-  new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).replace(" ", "").toLowerCase();
+  new Date(iso)
+    .toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+    .replace(" ", "")
+    .toLowerCase();
 
 /* ------------------------------------------------------------ bits */
 
-function TapeStrip({ className, rotate = -6, tone = "bg-sage" }: { className?: string; rotate?: number; tone?: string }) {
-  return <span aria-hidden className={cn("tape h-5 w-16", tone, className)} style={{ rotate: `${rotate}deg` }} />;
+function TapeStrip({
+  className,
+  rotate = -6,
+  tone = "bg-sage",
+}: {
+  className?: string;
+  rotate?: number;
+  tone?: string;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn("tape h-5 w-16", tone, className)}
+      style={{ rotate: `${rotate}deg` }}
+    />
+  );
 }
 
-function Hand({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+function Hand({
+  children,
+  className,
+  delay = 0,
+}: {
+  children: ReactNode;
+  className?: string;
+  delay?: number;
+}) {
   return (
-    <p className={cn("rise-in font-hand text-[28px] font-bold leading-[1.02]", className)} style={d(delay)}>
+    <p
+      className={cn("rise-in font-hand text-[28px] font-bold leading-[1.02]", className)}
+      style={d(delay)}
+    >
       {children}
     </p>
   );
@@ -56,7 +136,10 @@ export function Bubble({
   tapeTone?: string;
 }) {
   return (
-    <div className={cn("rise-in relative w-fit max-w-[86%]", align === "right" && "ml-auto")} style={d(delay)}>
+    <div
+      className={cn("rise-in relative w-fit max-w-[86%]", align === "right" && "ml-auto")}
+      style={d(delay)}
+    >
       <div
         className={cn(
           "relative rounded-[18px] bg-paper px-4 py-3 text-ink shadow-[0_3px_0_color-mix(in_oklab,black_10%,transparent)]",
@@ -64,9 +147,15 @@ export function Bubble({
         )}
         style={{ rotate: `${tilt}deg` }}
       >
-        <TapeStrip tone={tapeTone} className={cn("-top-2.5 h-4 w-12", align === "right" ? "right-6" : "left-6")} rotate={align === "right" ? 5 : -6} />
+        <TapeStrip
+          tone={tapeTone}
+          className={cn("-top-2.5 h-4 w-12", align === "right" ? "right-6" : "left-6")}
+          rotate={align === "right" ? 5 : -6}
+        />
         <p className="text-[11px] font-semibold text-ink/55">{q.author}</p>
-        <p className="whitespace-pre-wrap text-[15px] leading-snug">{q.text}</p>
+        <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15px] leading-snug">
+          {q.text}
+        </p>
         {circled && (
           <svg
             aria-hidden
@@ -91,10 +180,30 @@ export function Bubble({
   );
 }
 
-function Sticky({ children, className, tone, delay = 0, rotate = 3 }: { children: ReactNode; className?: string; tone: string; delay?: number; rotate?: number }) {
+function Sticky({
+  children,
+  className,
+  tone,
+  delay = 0,
+  rotate = 3,
+}: {
+  children: ReactNode;
+  className?: string;
+  tone: string;
+  delay?: number;
+  rotate?: number;
+}) {
   return (
-    <div className={cn("stick-in relative", className)} style={{ ...d(delay), ["--r" as string]: `${rotate}deg` }}>
-      <div className={cn("relative rounded-[4px] px-5 pb-5 pt-7 text-ink shadow-[0_12px_22px_-10px_color-mix(in_oklab,black_55%,transparent)]", tone)}>
+    <div
+      className={cn("stick-in relative", className)}
+      style={{ ...d(delay), ["--r" as string]: `${rotate}deg` }}
+    >
+      <div
+        className={cn(
+          "relative rounded-[4px] px-5 pb-5 pt-7 text-ink shadow-[0_12px_22px_-10px_color-mix(in_oklab,black_55%,transparent)]",
+          tone,
+        )}
+      >
         <TapeStrip className="-top-3 left-1/2 w-24 -translate-x-1/2" tone="bg-sage" rotate={-5} />
         {children}
       </div>
@@ -122,7 +231,15 @@ function useCountUp(target: number, ms = 1100) {
 
 /* ------------------------------------------------------------ slides */
 
-export function CoverSlide({ title, year, people }: { title: string; year: number; people: string[] }) {
+export function CoverSlide({
+  title,
+  year,
+  people,
+}: {
+  title: string;
+  year: number;
+  people: string[];
+}) {
   const idx = title.lastIndexOf(String(year));
   const head = idx >= 0 ? title.slice(0, idx) : title;
   const tail = idx >= 0 ? title.slice(idx) : "";
@@ -130,14 +247,19 @@ export function CoverSlide({ title, year, people }: { title: string; year: numbe
     <div className="flex h-full flex-col justify-center">
       <Hand className="text-flame -rotate-3 w-max" delay={100}>
         someone made you
-        <br />
-        a little something.
+        <br />a little something.
       </Hand>
-      <h1 className="rise-in mt-8 font-serif text-[56px] font-extrabold leading-[0.92] tracking-[-0.03em]" style={d(250)}>
+      <h1
+        className="rise-in mt-8 break-words [overflow-wrap:anywhere] font-serif text-[48px] sm:text-[56px] font-extrabold leading-[0.92]"
+        style={d(250)}
+      >
         {head}
         {tail && <span className="marker">{tail}</span>}
       </h1>
-      <p className="rise-in mt-6 font-mono text-xs uppercase tracking-wider opacity-60" style={d(450)}>
+      <p
+        className="rise-in mt-6 font-mono text-xs uppercase tracking-wider opacity-60"
+        style={d(450)}
+      >
         {people.join(" · ")}
       </p>
     </div>
@@ -152,7 +274,9 @@ export function EndSlide({ year, onReplay }: { year: number; onReplay: () => voi
         <br />
         {year}.
       </h2>
-      <Hand className="mt-6 -rotate-2 text-butter" delay={250}>same time next year?</Hand>
+      <Hand className="mt-6 -rotate-2 text-butter" delay={250}>
+        same time next year?
+      </Hand>
       <button
         type="button"
         onClick={onReplay}
@@ -165,31 +289,61 @@ export function EndSlide({ year, onReplay }: { year: number; onReplay: () => voi
   );
 }
 
-function StatsSlide({ card, people }: { card: Card; people: string[] }) {
-  const s = card.stat!;
+function StatsSlide({ stat: s, people }: { stat: StatBlock; people: string[] }) {
   const n = useCountUp(s.totalMessages);
-  const aside = people.length === 2 ? "ok so. you two\ntalked a lot." : "ok so. you lot\ntalked a lot.";
+  const aside =
+    people.length === 2 ? "ok so. you two\ntalked a lot." : "ok so. you lot\ntalked a lot.";
   return (
     <div className="flex h-full flex-col">
-      <Hand className="w-max -rotate-3 whitespace-pre-line text-butter" delay={80}>{aside}</Hand>
+      <Hand className="w-max -rotate-3 whitespace-pre-line text-butter" delay={80}>
+        {aside}
+      </Hand>
       <div className="mt-8">
-        <p className="rise-in font-numeric text-[96px] leading-[0.85] tracking-[-0.06em] tabular-nums" style={d(180)}>
+        <p
+          className="rise-in break-words font-numeric text-[72px] sm:text-[96px] leading-[0.85] tabular-nums"
+          style={d(180)}
+        >
           {n.toLocaleString()}
         </p>
         <div className="relative mt-3 w-max">
-          <p className="rise-in text-[22px] font-semibold tracking-tight" style={d(300)}>messages this year</p>
-          <svg aria-hidden className="absolute -bottom-2 left-0 w-full" height="8" viewBox="0 0 200 8" preserveAspectRatio="none" fill="none">
-            <path d="M2 5 C60 1, 140 8, 198 3" stroke="var(--flame)" strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="draw-in" style={{ animationDelay: "600ms" }} />
+          <p className="rise-in text-[22px] font-semibold tracking-tight" style={d(300)}>
+            messages this year
+          </p>
+          <svg
+            aria-hidden
+            className="absolute -bottom-2 left-0 w-full"
+            height="8"
+            viewBox="0 0 200 8"
+            preserveAspectRatio="none"
+            fill="none"
+          >
+            <path
+              d="M2 5 C60 1, 140 8, 198 3"
+              stroke="var(--flame)"
+              strokeWidth="3"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+              className="draw-in"
+              style={{ animationDelay: "600ms" }}
+            />
           </svg>
         </div>
       </div>
       {s.perPerson.length > 1 && (
         <div className="rise-in mt-8 space-y-1.5 font-mono text-xs" style={d(420)}>
           {s.perPerson.slice(0, 4).map((p) => (
-            <div key={p.name} className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)_auto] items-center gap-2">
+            <div
+              key={p.name}
+              className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)_auto] items-center gap-2"
+            >
               <span className="truncate opacity-80">{p.name}</span>
               <span className="h-1.5 rounded-full bg-current/15">
-                <span className="block h-full rounded-full bg-butter" style={{ width: `${Math.max(4, (p.count / s.perPerson[0]!.count) * 100)}%` }} />
+                <span
+                  className="block h-full rounded-full bg-butter"
+                  style={{
+                    width: `${Math.min(100, Math.max(4, (p.count / Math.max(1, s.perPerson[0]?.count ?? 1)) * 100))}%`,
+                  }}
+                />
               </span>
               <span className="tabular-nums opacity-80">{p.count}</span>
             </div>
@@ -199,11 +353,14 @@ function StatsSlide({ card, people }: { card: Card; people: string[] }) {
       {s.busiestDate && (
         <Sticky tone="bg-butter" className="ml-auto mr-1 mt-9 w-[220px]" delay={600}>
           <p className="font-hand text-[25px] font-bold leading-[1.05]">
-            {s.busiestTie ? "one of your busiest days" : "busiest day"}: {day(s.busiestDate + "T12:00:00")}.
+            {s.busiestTie ? "one of your busiest days" : "busiest day"}:{" "}
+            {day(s.busiestDate + "T12:00:00")}.
             <br />
             {s.busiestCount} messages.
           </p>
-          <p className="mt-1 font-hand text-[20px] leading-[1.1] opacity-75">({s.activeDays} days you talked at all)</p>
+          <p className="mt-1 font-hand text-[20px] leading-[1.1] opacity-75">
+            ({s.activeDays} days you talked at all)
+          </p>
         </Sticky>
       )}
       <p className="mt-auto pt-6 font-mono text-[11px] opacity-60">
@@ -217,14 +374,24 @@ function RememberSlide({ card }: { card: Card }) {
   const last = card.quotes.length - 1;
   return (
     <div className="flex h-full flex-col">
-      <p className="rise-in font-mono text-[11px] uppercase tracking-wider opacity-70">{card.title}</p>
-      <h2 className="rise-in mt-2 font-serif text-[60px] font-extrabold leading-[0.9] tracking-[-0.03em]" style={d(80)}>
+      <p className="rise-in font-mono text-[11px] uppercase tracking-wider opacity-70">
+        {card.title}
+      </p>
+      <h2
+        className="rise-in mt-2 font-serif text-[60px] font-extrabold leading-[0.9] tracking-[-0.03em]"
+        style={d(80)}
+      >
         Remember when?
       </h2>
       <div className="relative mt-8 flex flex-col gap-7 border-l-2 border-dashed border-current/30 pl-5">
         {card.quotes.map((q, i) => (
           <div key={q.id}>
-            <p className="rise-in mb-2 font-mono text-[11px] uppercase tracking-wide" style={d(220 + i * 220)}>{day(q.date)}</p>
+            <p
+              className="rise-in mb-2 font-mono text-[11px] uppercase tracking-wide"
+              style={d(220 + i * 220)}
+            >
+              {day(q.date)}
+            </p>
             <Bubble
               q={q}
               delay={260 + i * 220}
@@ -237,8 +404,21 @@ function RememberSlide({ card }: { card: Card }) {
         ))}
       </div>
       {card.caption && (
-        <div className="rise-in mt-auto flex items-end gap-2 pt-6" style={d(400 + card.quotes.length * 220)}>
-          <svg aria-hidden width="48" height="40" viewBox="0 0 70 60" fill="none" stroke="var(--flame)" strokeWidth="3" strokeLinecap="round" className="shrink-0 -scale-x-100 rotate-180">
+        <div
+          className="rise-in mt-auto flex items-end gap-2 pt-6"
+          style={d(400 + card.quotes.length * 220)}
+        >
+          <svg
+            aria-hidden
+            width="48"
+            height="40"
+            viewBox="0 0 70 60"
+            fill="none"
+            stroke="var(--flame)"
+            strokeWidth="3"
+            strokeLinecap="round"
+            className="shrink-0 -scale-x-100 rotate-180"
+          >
             <path d="M8 50C20 30 40 18 60 10" />
             <path d="M48 8l12 2-5 11" />
           </svg>
@@ -253,12 +433,20 @@ function DictionarySlide({ card }: { card: Card }) {
   const phrase = card.phrase ?? card.title.replace(/[“”]/g, "");
   return (
     <div className="flex h-full flex-col">
-      <p className="rise-in font-mono text-[11px] uppercase tracking-wider opacity-70">Our dictionary</p>
-      <h2 className="rise-in mt-3 break-words font-serif text-[72px] font-extrabold leading-[0.88] tracking-[-0.04em]" style={d(100)}>
+      <p className="rise-in font-mono text-[11px] uppercase tracking-wider opacity-70">
+        Our dictionary
+      </p>
+      <h2
+        className="rise-in mt-3 break-words font-serif text-[72px] font-extrabold leading-[0.88] tracking-[-0.04em]"
+        style={d(100)}
+      >
         {phrase}
       </h2>
       <p className="rise-in mt-2 font-hand text-2xl" style={d(220)}>
-        (n.) · <span className="font-mono text-xs not-italic">said {card.phraseCount ?? card.quotes.length} times</span>
+        (n.) ·{" "}
+        <span className="font-mono text-xs not-italic">
+          said {card.phraseCount ?? card.quotes.length} times
+        </span>
       </p>
       {card.caption && (
         <Sticky tone="bg-butter" className="mt-7 w-[88%]" delay={350} rotate={-2}>
@@ -268,8 +456,17 @@ function DictionarySlide({ card }: { card: Card }) {
       <div className="mt-8 flex flex-col gap-4">
         {card.quotes.slice(0, 3).map((q, i) => (
           <div key={q.id}>
-            {i === 0 && <p className="rise-in mb-1.5 font-mono text-[11px] uppercase" style={d(550)}>first seen · {day(q.date)}</p>}
-            <Bubble q={q} delay={600 + i * 160} align={i % 2 ? "right" : "left"} tilt={i % 2 ? 1 : -1} />
+            {i === 0 && (
+              <p className="rise-in mb-1.5 font-mono text-[11px] uppercase" style={d(550)}>
+                first seen · {day(q.date)}
+              </p>
+            )}
+            <Bubble
+              q={q}
+              delay={600 + i * 160}
+              align={i % 2 ? "right" : "left"}
+              tilt={i % 2 ? 1 : -1}
+            />
           </div>
         ))}
       </div>
@@ -277,8 +474,19 @@ function DictionarySlide({ card }: { card: Card }) {
   );
 }
 
-function QuizSlide({ card, number, of, revealAll }: { card: Card; number: number; of: number; revealAll?: boolean }) {
-  const quiz = card.quiz!;
+function QuizSlide({
+  card,
+  quiz,
+  number,
+  of,
+  revealAll,
+}: {
+  card: Card;
+  quiz: QuizBlock;
+  number: number;
+  of: number;
+  revealAll?: boolean;
+}) {
   const [guess, setGuess] = useState<number | null>(null);
   const revealed = guess !== null || !!revealAll;
   const quote = card.quotes.find((q) => q.id === quiz.revealQuoteId);
@@ -287,7 +495,10 @@ function QuizSlide({ card, number, of, revealAll }: { card: Card; number: number
       <p className="rise-in text-xs font-semibold uppercase tracking-[0.18em] opacity-75">
         Quiz · {number} of {of}
       </p>
-      <h2 className="rise-in mt-3 font-serif text-[30px] font-extrabold leading-[1.08]" style={{ ...d(80), textWrap: "balance" }}>
+      <h2
+        className="rise-in mt-3 font-serif text-[30px] font-extrabold leading-[1.08]"
+        style={{ ...d(80), textWrap: "balance" }}
+      >
         Who said {quiz.question}?
       </h2>
       <div className="mt-6 flex flex-col gap-3">
@@ -311,11 +522,34 @@ function QuizSlide({ card, number, of, revealAll }: { card: Card; number: number
               <span className="min-w-0 truncate">{c}</span>
               {revealed && right && (
                 <span className="relative shrink-0">
-                  <svg aria-hidden width="34" height="30" viewBox="0 0 34 30" fill="none" stroke="var(--flame)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M3 16l8 9L31 3" className="draw-in" style={{ animationDelay: "0ms", animationDuration: "0.4s" }} />
+                  <svg
+                    aria-hidden
+                    width="34"
+                    height="30"
+                    viewBox="0 0 34 30"
+                    fill="none"
+                    stroke="var(--flame)"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path
+                      d="M3 16l8 9L31 3"
+                      className="draw-in"
+                      style={{ animationDelay: "0ms", animationDuration: "0.4s" }}
+                    />
                   </svg>
                   {picked && (
-                    <svg aria-hidden className="pop-in absolute -right-7 -top-8" width="40" height="40" viewBox="0 0 40 40" stroke="var(--butter)" strokeWidth="3.5" strokeLinecap="round">
+                    <svg
+                      aria-hidden
+                      className="pop-in absolute -right-7 -top-8"
+                      width="40"
+                      height="40"
+                      viewBox="0 0 40 40"
+                      stroke="var(--butter)"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                    >
                       <path d="M20 4v7M33 9l-5 5M36 22h-7M33 34l-5-5" />
                     </svg>
                   )}
@@ -331,7 +565,10 @@ function QuizSlide({ card, number, of, revealAll }: { card: Card; number: number
             {guess === null ? "" : guess === quiz.answerIndex ? "yep. " : "nope — "}
             {quote.author}, {day(quote.date)}, {time(quote.date)}
           </p>
-          <p className="mt-3 w-fit max-w-full rounded-2xl bg-paper px-4 py-3 text-[15px] leading-snug" style={{ rotate: "-1deg" }}>
+          <p
+            className="mt-3 w-fit max-w-full rounded-2xl bg-paper px-4 py-3 text-[15px] leading-snug"
+            style={{ rotate: "-1deg" }}
+          >
             {quote.text}
           </p>
         </Sticky>
@@ -343,13 +580,38 @@ function QuizSlide({ card, number, of, revealAll }: { card: Card; number: number
 function AwardSlide({ card }: { card: Card }) {
   return (
     <div className="flex h-full flex-col">
-      <div className="pop-in grid size-16 -rotate-6 place-items-center rounded-full bg-butter text-3xl shadow-lg" style={d(60)}>🏆</div>
-      <p className="rise-in mt-6 text-xs font-semibold uppercase tracking-[0.18em] opacity-75" style={d(120)}>Chat awards · and the award goes to</p>
-      <h2 className="rise-in mt-3 font-numeric text-[56px] leading-[0.9] tracking-[-0.04em]" style={d(200)}>{card.title}</h2>
-      {card.caption && <Hand className="mt-4 -rotate-2 text-butter" delay={320}>{card.caption}</Hand>}
+      <div
+        className="pop-in grid size-16 -rotate-6 place-items-center rounded-full bg-butter text-3xl shadow-lg"
+        style={d(60)}
+      >
+        🏆
+      </div>
+      <p
+        className="rise-in mt-6 text-xs font-semibold uppercase tracking-[0.18em] opacity-75"
+        style={d(120)}
+      >
+        Chat awards · and the award goes to
+      </p>
+      <h2
+        className="rise-in mt-3 font-numeric text-[56px] leading-[0.9] tracking-[-0.04em]"
+        style={d(200)}
+      >
+        {card.title}
+      </h2>
+      {card.caption && (
+        <Hand className="mt-4 -rotate-2 text-butter" delay={320}>
+          {card.caption}
+        </Hand>
+      )}
       <div className="mt-8 flex flex-col gap-4">
         {card.quotes.map((q, i) => (
-          <Bubble key={q.id} q={q} delay={420 + i * 160} align={i % 2 ? "right" : "left"} tilt={i % 2 ? 1.2 : -1} />
+          <Bubble
+            key={q.id}
+            q={q}
+            delay={420 + i * 160}
+            align={i % 2 ? "right" : "left"}
+            tilt={i % 2 ? 1.2 : -1}
+          />
         ))}
       </div>
     </div>
@@ -359,17 +621,35 @@ function AwardSlide({ card }: { card: Card }) {
 function LittleSlide({ card }: { card: Card }) {
   return (
     <div className="flex h-full flex-col">
-      <p className="rise-in font-mono text-[11px] uppercase tracking-wider opacity-70">Little things</p>
-      <h2 className="rise-in mt-3 font-serif text-[52px] font-extrabold leading-[0.92] tracking-[-0.03em]" style={d(100)}>{card.title}</h2>
+      <p className="rise-in font-mono text-[11px] uppercase tracking-wider opacity-70">
+        Little things
+      </p>
+      <h2
+        className="rise-in mt-3 font-serif text-[52px] font-extrabold leading-[0.92] tracking-[-0.03em]"
+        style={d(100)}
+      >
+        {card.title}
+      </h2>
       <div className="mt-9 flex flex-col gap-6">
         {card.quotes.map((q, i) => (
           <div key={q.id}>
-            <p className="rise-in mb-2 font-mono text-[11px] uppercase" style={d(250 + i * 260)}>{day(q.date)} · {time(q.date)}</p>
-            <Bubble q={q} delay={290 + i * 260} align={i % 2 ? "right" : "left"} tilt={i % 2 ? 1 : -1.2} />
+            <p className="rise-in mb-2 font-mono text-[11px] uppercase" style={d(250 + i * 260)}>
+              {day(q.date)} · {time(q.date)}
+            </p>
+            <Bubble
+              q={q}
+              delay={290 + i * 260}
+              align={i % 2 ? "right" : "left"}
+              tilt={i % 2 ? 1 : -1.2}
+            />
           </div>
         ))}
       </div>
-      {card.caption && <Hand className="mt-auto pt-6 -rotate-2 text-flame" delay={500 + card.quotes.length * 260}>{card.caption}</Hand>}
+      {card.caption && (
+        <Hand className="mt-auto pt-6 -rotate-2 text-flame" delay={500 + card.quotes.length * 260}>
+          {card.caption}
+        </Hand>
+      )}
     </div>
   );
 }
@@ -387,10 +667,19 @@ export function CardSlide({
   quizTotal: number;
   revealAll?: boolean;
 }) {
-  if (card.quiz) return <QuizSlide card={card} number={quizNumber} of={quizTotal} {...(revealAll ? { revealAll } : {})} />;
+  if (card.quiz)
+    return (
+      <QuizSlide
+        card={card}
+        quiz={card.quiz}
+        number={quizNumber}
+        of={quizTotal}
+        {...(revealAll ? { revealAll } : {})}
+      />
+    );
   switch (card.section) {
     case "stats":
-      return card.stat ? <StatsSlide card={card} people={people} /> : null;
+      return card.stat ? <StatsSlide stat={card.stat} people={people} /> : null;
     case "remember":
       return <RememberSlide card={card} />;
     case "dictionary":

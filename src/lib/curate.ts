@@ -18,27 +18,32 @@ function escapeRe(s: string) {
 
 /** Replace every mention of a hidden name (full name and first name) with its alias. */
 export function applyAliases(text: string, aliases: Record<string, string>): string {
-  let out = text;
-  const entries = Object.entries(aliases).filter(([, a]) => a.trim());
+  const entries = Object.entries(aliases);
   // longest names first so "Ana Maria" is replaced before "Ana"
   const variants: [string, string][] = [];
-  for (const [name, alias] of entries) {
+  for (const [index, [name, rawAlias]] of entries.entries()) {
+    if (!name) continue;
+    const alias = rawAlias.trim() || `Person ${index + 1}`;
     variants.push([name, alias]);
     const first = name.split(/\s+/)[0];
     if (first && first !== name && first.length > 1) variants.push([first, alias]);
   }
   variants.sort((a, b) => b[0].length - a[0].length);
-  for (const [name, alias] of variants) {
-    out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(name)}(?![\\p{L}\\p{N}])`, "giu"), alias);
-  }
-  return out;
+  if (variants.length === 0) return text;
+  const replacements = new Map(variants.map(([name, alias]) => [name.toLocaleLowerCase(), alias]));
+  const pattern = variants.map(([name]) => escapeRe(name)).join("|");
+  return text.replace(
+    new RegExp(`(?<![\\p{L}\\p{N}])(?:${pattern})(?![\\p{L}\\p{N}])`, "giu"),
+    (name) => replacements.get(name.toLocaleLowerCase()) ?? name,
+  );
 }
 
 /** Why a card will not be published, or null if it will. */
 export function cardDropReason(card: Card, d: Draft): string | null {
   if (d.removedCards.includes(card.id)) return "Removed";
   const quotes = card.quotes.filter((q) => !d.removedQuotes.includes(q.id));
-  if (card.quiz && d.removedQuotes.includes(card.quiz.revealQuoteId)) return "Its quote was removed";
+  if (card.quiz && d.removedQuotes.includes(card.quiz.revealQuoteId))
+    return "Its quote was removed";
   if (!card.stat && quotes.length === 0) return "All its quotes were removed";
   return null;
 }
@@ -49,7 +54,10 @@ export function buildPublished(d: Draft): WrapContent {
   const removed = new Set(d.removedQuotes);
   // also drop any card whose quote text matches a removed quote (a paraphrase reveal)
   const removedTexts = new Set(
-    d.content.cards.flatMap((c) => c.quotes).filter((q) => removed.has(q.id)).map((q) => q.text.trim().toLowerCase()),
+    d.content.cards
+      .flatMap((c) => c.quotes)
+      .filter((q) => removed.has(q.id))
+      .map((q) => q.text.trim().toLowerCase()),
   );
   const cards: Card[] = [];
   for (const c of d.content.cards) {
@@ -65,7 +73,7 @@ export function buildPublished(d: Draft): WrapContent {
       caption: a(edit.caption ?? c.caption),
       quotes,
     };
-    if (c.phrase) out.phrase = c.phrase;
+    if (c.phrase) out.phrase = a(c.phrase);
     if (c.phraseCount !== undefined) out.phraseCount = c.phraseCount;
     if (c.stat)
       out.stat = { ...c.stat, perPerson: c.stat.perPerson.map((p) => ({ ...p, name: a(p.name) })) };

@@ -48,10 +48,16 @@ another router, or a second TanStack/Vite plugin stack.
 2. The existing flow stays: import → review → preview → publish → share.
    Raw exports and analysis remain in the browser. Only approved cards are
    validated and persisted; supporting evidence is stripped again server-side.
+   Publication retries reuse the same secure attempt credentials, returning the
+   existing link only when the management hash and content both match. A lost
+   response does not need to create a duplicate wrap.
 3. Share links return content only. The separate `/manage/$slug#token` link
    authorizes management using a SHA-256 hash; plaintext tokens are not stored
    on the server. Turning a link off blocks new recipient reads immediately.
    Responses are marked `no-store`; already downloaded content cannot be recalled.
+   `/my-wraps` lists validated private links saved in the current browser. It
+   does not upload that list, and it cannot recover links after browser storage
+   is cleared. Storage failures never hide a successfully published link.
 4. Netlify reads the build command and publish directory from `netlify.toml`.
    Use Bun for dependency installation with the committed `bun.lock`, then Netlify
    checks the environment and runs the existing production build. The current
@@ -73,4 +79,38 @@ requires `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in Builds and Functions.
 This is not a way to export Lovable Cloud credentials. The current Cloud table
 and its access rules are unchanged.
 
-No accounts, pricing, design, AI processing, or Agent Runners changes are included.
+### Optional AI captions
+
+The private management page can suggest alternate captions for an already
+approved wrap. Explicit consent is required before sending its saved cards to
+AI. Raw exports, evidence, removed quotes, stats, and quizzes are not sent.
+Suggestions are editable and previewable; publishing creates a separate copy,
+leaving the original unchanged. AI wording still requires human review.
+
+Lovable preview uses managed Gateway access. On Netlify the feature is off by
+default. Enabling it requires `CHATWRAP_AI_ENABLED=true` and a valid, private
+`LOVABLE_API_KEY` for Functions, configured outside the repository. Never use a
+`VITE_` prefix. SDK calls read the key internally. The feature uses the workspace
+default text model and consumes the owner's AI credits; Chatwrap remains free
+for its users. A management token authorizes access to a wrap, but is not an
+anti-abuse mechanism: anyone can publish a new wrap. Configure spending limits
+and a platform-level abuse protection strategy before enabling public AI.
+No custom rate limiter is implemented.
+
+### Production verification and remaining limits
+
+On 2026-12-05 the live Netlify site passed sample publication, direct recipient
+refresh, private-link management, and disabled-link refresh. This covers the
+previously deployed backend, not every subsequent change. Redeploy this commit
+and repeat those checks before claiming the updated version is live.
+Automated regressions cover malformed browser storage, blocked link storage,
+hidden aliases and phrases, invalid dates, and BOM-prefixed exports.
+The preview also passed a fictional text-file import, hidden-name publication
+with browser storage intentionally blocked, real AI generation and edited-copy
+publication, mobile stats/quiz rendering, keyboard answer selection, saved-link
+recovery, and intentionally failed publishing/management requests.
+
+This is not a guarantee of zero defects or uninterrupted service. Provider
+outages, usage limits, load/abuse tests, real-device coverage, backups/recovery,
+and the new Netlify AI configuration still need operational verification.
+No accounts, pricing, or Agent Runners changes are included.

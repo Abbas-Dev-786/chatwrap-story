@@ -27,6 +27,8 @@ export function WrapPlayer({
     const el = root.current;
     if (!el) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && e.target.closest("button, a, input, textarea, select"))
+        return;
       if (e.key === "ArrowRight" || e.key === " ") {
         e.preventDefault();
         next();
@@ -38,7 +40,8 @@ export function WrapPlayer({
   }, [next, prev]);
 
   const card = i > 0 && i <= wrap.cards.length ? wrap.cards[i - 1] : undefined;
-  const themeKey: SlideTheme = i === 0 ? "cover" : card ? (card.quiz ? "quiz" : card.section) : "end";
+  const themeKey: SlideTheme =
+    i === 0 ? "cover" : card ? (card.quiz ? "quiz" : card.section) : "end";
   const t = THEME[themeKey];
 
   // Story-style tap zones: left third goes back, the rest goes forward. Ignore taps on controls.
@@ -63,11 +66,16 @@ export function WrapPlayer({
         className,
       )}
       onTouchStart={(e) => {
+        if (e.target instanceof HTMLElement && e.target.closest("button, a, input, textarea")) {
+          touch.current = null;
+          return;
+        }
         const p = e.touches[0];
         touch.current = p ? { x: p.clientX, y: p.clientY } : null;
       }}
       onTouchEnd={(e) => {
         const s = touch.current;
+        touch.current = null;
         const p = e.changedTouches[0];
         if (!s || !p) return;
         const dx = p.clientX - s.x;
@@ -84,7 +92,12 @@ export function WrapPlayer({
           {Array.from({ length: total }).map((_, k) => (
             <div key={k} className="h-[3px] flex-1 overflow-hidden rounded-full bg-current/25">
               {k < i && <div className="h-full w-full rounded-full bg-current" />}
-              {k === i && <div key={`${i}-${round}`} className="bar-fill h-full w-full rounded-full bg-current" />}
+              {k === i && (
+                <div
+                  key={`${i}-${round}`}
+                  className="bar-fill h-full w-full rounded-full bg-current"
+                />
+              )}
             </div>
           ))}
         </div>
@@ -123,7 +136,11 @@ export function WrapPlayer({
       {/* controls */}
       <div className="relative z-10 flex items-center justify-between px-5 pb-5 pt-2">
         {card?.quiz ? (
-          <button type="button" onClick={next} className="text-base underline underline-offset-4 opacity-80 hover:opacity-100">
+          <button
+            type="button"
+            onClick={next}
+            className="text-base underline underline-offset-4 opacity-80 hover:opacity-100"
+          >
             skip
           </button>
         ) : (
@@ -152,7 +169,10 @@ export function WrapPlayer({
               type="button"
               onClick={next}
               aria-label="Next card"
-              className={cn("font-hand text-[24px] font-bold transition-transform hover:translate-x-1", t.hand)}
+              className={cn(
+                "font-hand text-[24px] font-bold transition-transform hover:translate-x-1",
+                t.hand,
+              )}
             >
               {i === 0 ? "tap to open →" : "tap to keep going →"}
             </button>
