@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 /** Send / share / QR / PDF gift card for a published wrap. Uses only published gift fields. */
 export function GiftActions({ gift }: { gift: GiftCardFields }) {
   const message = giftMessage(gift.url, gift.to);
+  const [paper, setPaper] = useState<"a4" | "letter">("a4");
   const [qr, setQr] = useState<string | null>(null);
   const [canShare, setCanShare] = useState(false);
   const [busy, setBusy] = useState<null | "card" | "print">(null);
@@ -21,11 +22,11 @@ export function GiftActions({ gift }: { gift: GiftCardFields }) {
     void import("qrcode").then(async (QR) => {
       // qrcode needs hex colours; resolve the ink token through a canvas.
       const c = document.createElement("canvas").getContext("2d");
-      let dark = "#163B2E";
-      if (c && ink) {
-        c.fillStyle = ink;
-        dark = c.fillStyle.startsWith("#") ? c.fillStyle : dark;
-      }
+      if (!c || !ink) throw new Error("Ink unavailable");
+      c.fillStyle = ink;
+      c.fillRect(0, 0, 1, 1);
+      const pixel = c.getImageData(0, 0, 1, 1).data;
+      const dark = "#" + Array.from(pixel.slice(0, 3), (v) => v.toString(16).padStart(2, "0")).join("");
       const svg = await QR.toString(gift.url, {
         type: "svg",
         margin: 0,
@@ -63,7 +64,7 @@ export function GiftActions({ gift }: { gift: GiftCardFields }) {
     setBusy(kind);
     try {
       const { makeGiftPdf } = await import("@/lib/gift-pdf");
-      await makeGiftPdf(node, kind, gift.url, gift.to ? `A gift for ${gift.to}` : "A Chatwrap gift");
+      await makeGiftPdf(node, kind, gift.url, gift.to ? `A gift for ${gift.to}` : "A Chatwrap gift", paper);
     } catch {
       toast.error("Couldn't make the PDF. Try again, or screenshot the card.");
     } finally {
@@ -85,21 +86,24 @@ export function GiftActions({ gift }: { gift: GiftCardFields }) {
         </Button>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-4">
+      <section className="border-t border-border pt-5">
         <p className="text-sm font-medium text-foreground">Or give it in person</p>
         <p className="text-sm text-muted-foreground">Print the card, or send the PDF. The QR code opens the wrap.</p>
         <div className="mt-4 flex justify-center">
           <GiftCard ref={cardRef} gift={gift} qr={qr} />
         </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-4 flex justify-center gap-1" role="group" aria-label="Print paper size">
+          {(["a4", "letter"] as const).map((format) => <Button key={format} variant={paper === format ? "secondary" : "ghost"} aria-pressed={paper === format} disabled={!!busy} onClick={() => setPaper(format)}>{format === "a4" ? "A4" : "US Letter"}</Button>)}
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <Button type="button" disabled={!qr || !!busy} onClick={() => download("card")} className={cn(btn, "border border-border bg-background text-foreground disabled:opacity-50")}>
             <Download className="size-4" aria-hidden /> {busy === "card" ? "Making it…" : "Gift card PDF"}
           </Button>
           <Button type="button" disabled={!qr || !!busy} onClick={() => download("print")} className={cn(btn, "border border-border bg-background text-foreground disabled:opacity-50")}>
-            <Printer className="size-4" aria-hidden /> {busy === "print" ? "Making it…" : "Print version (A4)"}
+            <Printer className="size-4" aria-hidden /> {busy === "print" ? "Making it…" : `Print version (${paper === "a4" ? "A4" : "Letter"})`}
           </Button>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

@@ -95,6 +95,7 @@ export function WrapPlayer({
       }}
     >
       {!opened && <UnwrapIntro wrap={wrap} onOpen={() => setOpened(true)} />}
+      <div className="contents" inert={!opened}>
       {/* progress */}
       <div className="relative z-10 px-4 pt-3">
         <div className="flex gap-1" aria-hidden>
@@ -200,6 +201,7 @@ export function WrapPlayer({
               {i === 0 ? "tap to unwrap →" : "tap to keep going →"}
             </button>
           ))}
+      </div>
       </div>
     </div>
   );

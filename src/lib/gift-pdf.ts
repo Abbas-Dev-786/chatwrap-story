@@ -1,9 +1,9 @@
 /** Browser-only on demand; no chat data or content requests leave the browser. */
-export async function makeGiftPdf(svg: SVGSVGElement, kind: "card" | "print", url: string, title: string) {
+export async function makeGiftPdf(svg: SVGSVGElement, kind: "card" | "print", url: string, title: string, paper: "a4" | "letter" = "a4") {
   const { jsPDF } = await import("jspdf");
   await import("svg2pdf.js");
-  const pdf = new jsPDF({ unit: "mm", format: kind === "card" ? "a6" : "a4" });
-  for (const [path, family] of [["instrument-sans.ttf", "Instrument Sans"], ["caveat.ttf", "Caveat"]]) {
+  const pdf = new jsPDF({ unit: "mm", format: kind === "card" ? "a6" : paper, orientation: kind === "card" ? "portrait" : "landscape" });
+  for (const [path, family] of [["instrument-sans.ttf", "Instrument Sans"], ["caveat.ttf", "Caveat"], ["fraunces.ttf", "Fraunces"]]) {
     if (!path || !family) continue;
     const response = await fetch(`/fonts/${path}`);
     if (!response.ok) throw new Error("Font unavailable");
@@ -36,13 +36,13 @@ export async function makeGiftPdf(svg: SVGSVGElement, kind: "card" | "print", ur
     const style = getComputedStyle(src);
     if (style.fill !== "none") dst.setAttribute("fill", rgb(style.fill));
     if (style.stroke !== "none") dst.setAttribute("stroke", rgb(style.stroke));
-    dst.setAttribute("font-family", style.fontFamily.includes("Caveat") ? "Caveat" : "Instrument Sans");
+    dst.setAttribute("font-family", style.fontFamily.includes("Caveat") ? "Caveat" : style.fontFamily.includes("Fraunces") ? "Fraunces" : "Instrument Sans");
     dst.removeAttribute("class");
   }
   copy.setAttribute("width", "300");
   copy.setAttribute("height", "423");
-  const x = kind === "card" ? 0 : 52.5;
-  const y = kind === "card" ? 0 : 40;
+  const x = kind === "card" ? 0 : (pdf.internal.pageSize.getWidth() - 210) / 2;
+  const y = kind === "card" ? 0 : (pdf.internal.pageSize.getHeight() - 148) / 2;
   await pdf.svg(copy, { x, y, width: 105, height: 148 });
   // Tappable QR and written-link areas in the PDF.
   pdf.link(x + 8, y + 105, 87, 40, { url });
@@ -50,11 +50,17 @@ export async function makeGiftPdf(svg: SVGSVGElement, kind: "card" | "print", ur
     pdf.setLineDashPattern([2, 2], 0);
     pdf.setDrawColor(150);
     pdf.setLineWidth(0.2);
-    pdf.rect(x, y, 105, 148);
+    pdf.rect(x, y, 210, 148);
+    pdf.setLineDashPattern([1, 2], 0);
+    pdf.line(x + 105, y, x + 105, y + 148);
+    pdf.setFont("Instrument Sans", "normal");
+    pdf.setFontSize(8);
+    pdf.setTextColor(120);
+    pdf.text("FOLD", x + 107, y + 5);
     pdf.setFont("Instrument Sans", "normal");
     pdf.setFontSize(9);
     pdf.setTextColor(120);
-    pdf.text("Cut along the dashed line", 105, y + 156, { align: "center" });
+    pdf.text("Cut the outer dashed line. Fold the centre dotted line. Print at 100% size.", pdf.internal.pageSize.getWidth() / 2, y + 156, { align: "center" });
   }
   pdf.setProperties({ title });
   pdf.save(kind === "card" ? "chatwrap-gift-card.pdf" : "chatwrap-gift-card-print.pdf");

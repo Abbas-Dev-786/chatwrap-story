@@ -32,7 +32,7 @@ export function UnwrapIntro({ wrap, onOpen }: { wrap: WrapContent; onOpen: () =>
         </div>
       </div>
       <h2 className="mt-8 max-w-full break-words text-center font-serif text-[32px] font-bold leading-tight">{wrap.recipientName ? `For ${wrap.recipientName}` : "Someone made you this."}</h2>
-      {wrap.senderName && <p className="mt-2 break-words text-center font-hand text-[26px] text-tomato">with love, {wrap.senderName}</p>}
+      {wrap.senderName && <p className="mt-2 break-words text-center font-hand text-[26px] text-tomato">from {wrap.senderName}</p>}
       {wrap.senderNote && <p className="mt-3 max-w-[30ch] break-words text-center text-sm leading-relaxed">{wrap.senderNote}</p>}
       <Button onClick={open} disabled={opening} className="mt-6 gap-2 rounded-full px-7 py-6 text-base shadow-paper"><Gift className="size-4" />{opening ? "Unwrapping…" : "Open your gift"}<ArrowRight className="size-4" /></Button>
       <Button variant="ghost" onClick={onOpen} disabled={opening} className="mt-2 text-xs text-muted-foreground">Skip to the stories</Button>
