@@ -10,7 +10,7 @@ function isChatFile(name: string) {
   return /\.txt$/i.test(name) && !parts.some((part) => part.startsWith(".") || part === "__MACOSX");
 }
 
-/** Only text entries are inflated; archives and chat contents never leave the browser. */
+/** Only text entries are inflated in the browser. */
 export async function importChat(file: ExportFile): Promise<ImportedChat[]> {
   if (!/\.(txt|zip)$/i.test(file.name)) {
     throw new Error("Choose a WhatsApp export ending in .txt or .zip.");

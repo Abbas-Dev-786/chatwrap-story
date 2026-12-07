@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { analyze, monthSeries } from "@/lib/analyze";
 import { buildPublished, newDraft } from "@/lib/curate";
 import { applyTone, toneLines, type Relationship } from "@/lib/tone";
-import { validatedLetter, validatedLocalCards, validatedMoods, type LocalWindow } from "@/lib/local-analysis";
+import { validatedLetter, validatedLocalCards, type LocalWindow } from "@/lib/local-analysis";
 import { wrapSchema } from "@/lib/wrap-schema";
 import type { ParsedMessage } from "@/lib/parse-whatsapp";
 import type { WrapContent } from "@/lib/wrap-types";
@@ -66,7 +66,7 @@ describe("months card", () => {
     const s = monthSeries(chat, "2026-01-01", "2026-12-31");
     expect(s).toHaveLength(12);
     expect(s.map((b) => b.count)).toEqual([2, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0]);
-    expect(s.find((b) => b.key === "2026-07")?.mood).toBe("chaotic");
+    expect(s.every((bucket) => bucket.mood === undefined)).toBe(true);
   });
   it("short periods use weeks", () => {
     expect(monthSeries(chat, "2026-07-01", "2026-07-31")[0]?.label).toBe("Wk 1");
@@ -75,12 +75,6 @@ describe("months card", () => {
     const w = buildPublished(newDraft(analyze(chat, 2026)));
     expect(w.cards.some((c) => c.section === "months")).toBe(true);
     expect(wrapSchema.safeParse(w).success).toBe(true);
-  });
-  it("mood labels must name real buckets in a few words", () => {
-    const months = [{ key: "2026-01", label: "Jan", count: 2 }];
-    const m = validatedMoods(JSON.stringify({ moods: [{ key: "2026-01", mood: "Quiet Spell" }, { key: "nope", mood: "x" }, { key: "2026-01", mood: "a b c d e" }] }), months);
-    expect([...m.entries()]).toEqual([["2026-01", "quiet spell"]]);
-    expect(validatedMoods("not json", months).size).toBe(0);
   });
 });
 

@@ -8,7 +8,7 @@ import { GiftActions } from "@/components/wrap/GiftActions";
 import { giftCardFields, giftMessage } from "@/lib/gift-share";
 import { SiteHeader } from "@/components/wrap/SiteHeader";
 import { WrapPlayer } from "@/components/wrap/WrapPlayer";
-import { LocalAnalysis } from "@/components/wrap/LocalAnalysis";
+import { Button } from "@/components/ui/button";
 import { analyze, coverageFor } from "@/lib/analyze";
 import { dayKey, isFullYear, validPeriod, yearPeriod, type Period } from "@/lib/period";
 import { applyTone, defaultRelationship, RELATIONSHIPS } from "@/lib/tone";
@@ -133,9 +133,6 @@ function CreatePage() {
   const generate = (
     msgs: ParsedMessage[],
     p: Period,
-    extraCards: Card[] = [],
-    sampled = 0,
-    moods: Map<string, string> = new Map(),
   ) => {
     const content = analyze(msgs, p);
     if (content.cards.length === 0) {
@@ -146,17 +143,6 @@ function CreatePage() {
     content.title = (
       content.participants.length === 2 ? `${content.participants.join(" & ")}'s ${when}` : `Our ${when}`
     ).slice(0, 120);
-    for (const c of content.cards)
-      if (c.series) c.series = c.series.map((s) => (moods.has(s.key) ? { ...s, mood: moods.get(s.key) } : s));
-    // On-device quiz and story suggestions sit beside their sections; others go at the end.
-    for (const extra of extraCards) {
-      const at = content.cards.map((c) => c.section).lastIndexOf(extra.quiz ? "quiz" : extra.section);
-      if (at >= 0) content.cards.splice(at + 1, 0, extra);
-      else content.cards.push(extra);
-    }
-    if (extraCards.length) toast.success(
-      `${extraCards.length} local AI suggestions from ${sampled} sampled messages. Check them against their quotes.`,
-    );
     setDraft(newDraft(applyTone(content, defaultRelationship(content.participants))));
     setStep("curate");
     window.scrollTo(0, 0);
@@ -176,7 +162,7 @@ function CreatePage() {
               </h1>
               <p className="mt-2 text-muted-foreground">
                 Export a chat from WhatsApp <b>without media</b> and choose the .txt or .zip file. It's read
-                right here in your browser — nothing is uploaded.
+                right here in your browser — nothing is uploaded for analysis.
               </p>
             </div>
             <label className="group flex cursor-pointer flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-border bg-card px-6 py-12 text-center hover:border-ink hover:bg-paper transition-colors">
@@ -372,10 +358,10 @@ function CreatePage() {
                   Wrong chat, or are messages missing? Exports can be incomplete — choose another
                   file anytime.
                 </p>
-                <LocalAnalysis key={`${raw?.name}-${period.from}-${period.to}-${effectiveOrder}`}
-                  messages={parsed.messages} year={period}
-                  onComplete={(cards, sampled, moods) => generate(parsed.messages, period, cards, sampled, moods)}
-                  onInstant={() => generate(parsed.messages, period)} />
+                <Button type="button" onClick={() => generate(parsed.messages, period)}
+                  className="h-auto min-h-11 w-full whitespace-normal rounded-full bg-ink px-5 py-3 text-board hover:bg-ink/90">
+                  Find our moments
+                </Button>
                 </>)}
               </div>
             )}
@@ -674,9 +660,6 @@ function CardEditor({
       data-testid="card-editor"
       className={cn("rounded-3xl bg-paper shadow-paper p-5", reason && "opacity-60")}
     >
-      {card.id.startsWith("local-") && (
-        <p className="mb-3 text-xs font-medium text-tomato">On-device AI suggestion · review against the quotes</p>
-      )}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="min-w-0 space-y-2">
           {card.section === "quiz" && card.quiz ? (

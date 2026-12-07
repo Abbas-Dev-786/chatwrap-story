@@ -4,7 +4,8 @@ import type { Card } from "./wrap-types";
 import { inPeriod, type PeriodInput } from "./period";
 
 export const LOCAL_MODEL = "Llama-3.2-1B-Instruct-q4f16_1-MLC";
-export const MAX_LOCAL_WINDOWS = 8;
+export const LOCAL_MODEL_F32 = "Llama-3.2-1B-Instruct-q4f32_1-MLC";
+export type LocalModel = typeof LOCAL_MODEL | typeof LOCAL_MODEL_F32;
 const WINDOW_CHAR_LIMIT = 2200;
 
 export interface LocalWindow {
@@ -18,44 +19,31 @@ export interface LocalProgress {
 }
 export type LocalWorkerReply =
   | { type: "progress"; value: LocalProgress }
-  | { type: "result"; outputs: string[]; mood?: string | undefined }
+  | { type: "result"; outputs: string[] }
   | { type: "error" };
-export interface MonthSummary { key: string; label: string; count: number }
 export type LocalWorkerRequest =
-  | { task: "analyze"; windows: LocalWindow[]; months?: MonthSummary[] | undefined; hint?: string | undefined }
-  | { task: "letter"; facts: string[]; hint: string };
+  | { task: "analyze"; model: LocalModel; windows: LocalWindow[]; hint?: string | undefined }
+  | { task: "letter"; model: LocalModel; facts: string[]; hint: string };
 
-/** Bounded, chronological conversations sampled across the year, not isolated keywords. */
+/** Split the selected period into bounded chronological chunks without sampling it down. */
 export function selectLocalWindows(all: ParsedMessage[], period: PeriodInput): LocalWindow[] {
   const messages = all.filter((m) => inPeriod(m.date, period) && !m.isMedia && m.text.trim())
     .sort((a, b) => a.date.getTime() - b.date.getTime());
   const windows: LocalWindow[] = [];
   let current: LocalWindow = { messages: [] };
-  let previous = 0;
   for (const m of messages) {
-    const item = { id: m.id, author: m.author, date: m.date.toISOString(), text: m.text.slice(0, 800) };
-    if (current.messages.length && (m.date.getTime() - previous > 90 * 60_000 ||
-      JSON.stringify([...current.messages, item]).length > WINDOW_CHAR_LIMIT)) {
-      windows.push(current);
-      current = { messages: [] };
+    for (let offset = 0; offset < m.text.length; offset += 800) {
+      const item = { id: m.id, author: m.author, date: m.date.toISOString(), text: m.text.slice(offset, offset + 800) };
+      if (current.messages.length && JSON.stringify([...current.messages, item]).length > WINDOW_CHAR_LIMIT) {
+        windows.push(current);
+        current = { messages: [] };
+      }
+      // Exports with excessively long names/IDs cannot overflow the model context.
+      if (JSON.stringify([item]).length <= WINDOW_CHAR_LIMIT) current.messages.push(item);
     }
-    // Exports with excessively long names/IDs cannot overflow the model context.
-    if (JSON.stringify([item]).length <= WINDOW_CHAR_LIMIT) current.messages.push(item);
-    previous = m.date.getTime();
   }
   if (current.messages.length) windows.push(current);
-  if (windows.length <= MAX_LOCAL_WINDOWS) return windows;
-  // One multi-person, substantial window from each chronological slice.
-  return Array.from({ length: MAX_LOCAL_WINDOWS }, (_, index) => {
-    const start = Math.floor(index * windows.length / MAX_LOCAL_WINDOWS);
-    const end = Math.floor((index + 1) * windows.length / MAX_LOCAL_WINDOWS);
-    return windows.slice(start, end).sort((a, b) => score(b) - score(a))[0];
-  }).filter((window): window is LocalWindow => Boolean(window));
-}
-
-function score(window: LocalWindow): number {
-  return new Set(window.messages.map((m) => m.author)).size * 100 +
-    window.messages.reduce((sum, m) => sum + Math.min(m.text.length, 160), 0);
+  return windows;
 }
 
 const insightSchema = z.object({
@@ -115,7 +103,7 @@ export function validatedLocalCards(outputs: string[], windows: LocalWindow[], a
       seen.add(key);
       const card: Card = {
         id: `local-${index}-${cards.length}`, section: insight.section,
-        title: insight.title, caption: insight.caption,
+        title: sources[0]!.text.trim().slice(0, 120).trim(), caption: "",
         quotes: sources.map((m) => ({ id: m.id, author: m.author, date: m.date.toISOString(), text: m.text.trim() })),
       };
       if (insight.section === "remember") {
@@ -133,12 +121,14 @@ export function validatedLocalCards(outputs: string[], windows: LocalWindow[], a
         const question = insight.question;
         if (sources.length !== 1 || !source || !question) continue;
         if (people.some((p) => question.toLocaleLowerCase().includes(p.toLocaleLowerCase()))) continue;
+        const quotedText = source.text.trim();
+        if (quotedText.length > 580) continue;
         const others = people.filter((p) => p !== source.author).slice(0, 3);
         if (!others.length) continue;
         const choices = [source.author, ...others].sort((x, y) => x.localeCompare(y));
         card.title = "Who said it?";
         card.caption = "";
-        card.quiz = { question, choices, answerIndex: choices.indexOf(source.author), revealQuoteId: source.id };
+        card.quiz = { question: `Who said: “${quotedText}”?`, choices, answerIndex: choices.indexOf(source.author), revealQuoteId: source.id };
       }
       if (insight.section === "dictionary") {
         const phrase = insight.phrase;
@@ -151,39 +141,6 @@ export function validatedLocalCards(outputs: string[], windows: LocalWindow[], a
   });
   return cards;
 }
-export const MOOD_SCHEMA = {
-  type: "object",
-  properties: {
-    moods: {
-      type: "array", maxItems: 2,
-      items: {
-        type: "object",
-        properties: { key: { type: "string" }, mood: { type: "string" } },
-        required: ["key", "mood"], additionalProperties: false,
-      },
-    },
-  },
-  required: ["moods"], additionalProperties: false,
-};
-
-/** Mood labels may only name existing buckets, in 1–3 short words; counts are never touched. */
-export function validatedMoods(output: string | undefined, months: MonthSummary[]): Map<string, string> {
-  const out = new Map<string, string>();
-  if (!output) return out;
-  let data: unknown;
-  try { data = JSON.parse(output); } catch { return out; }
-  const parsed = z.object({ moods: z.array(z.object({ key: z.string(), mood: z.string() })).max(10) }).safeParse(data);
-  if (!parsed.success) return out;
-  const keys = new Set(months.map((m) => m.key));
-  for (const { key, mood } of parsed.data.moods.slice(0, 3)) {
-    if (out.size >= 2) break;
-    const label = mood.trim().toLocaleLowerCase();
-    if (!keys.has(key) || !label || label.length > 24 || label.split(/\s+/).length > 3) continue;
-    out.set(key, label);
-  }
-  return out;
-}
-
 export const LETTER_SCHEMA = {
   type: "object",
   properties: { letter: { type: "string" } },

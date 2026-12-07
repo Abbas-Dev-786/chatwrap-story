@@ -90,7 +90,7 @@ function Hero() {
           a gift that costs nothing ↑
         </p>
         <p className="stick-in mt-3 text-sm text-ink/60" style={tilt(0, 320)}>
-          Free. Your chat is read in your browser and never uploaded.
+          Free. Your chat is read in your browser and never uploaded for analysis.
         </p>
       </div>
       <Collage />
@@ -383,7 +383,7 @@ function Privacy() {
             Your chat stays on <span className="marker">your device.</span>
           </h2>
           <p className="mt-4 max-w-md text-ink/70">
-            Chatwrap reads the export inside this browser tab. There's no upload button because there's no upload.
+            Chatwrap reads and analyzes the export inside this browser tab. Only the cards you approve are uploaded when you publish.
           </p>
         </div>
         <div className="grid gap-6 sm:grid-cols-2">

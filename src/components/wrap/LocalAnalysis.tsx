@@ -70,8 +70,8 @@ export function LocalAnalysis({ messages, year, onComplete, onInstant }: {
         <div className="min-w-0">
           <h2 className="text-lg font-semibold text-ink">A closer look, just on your device</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Local AI reads selected conversations across the period. It can miss context or get things
-            wrong — you'll check every suggestion before sharing. Counts and quiz answers stay exact.
+            Local AI reads the selected period in small sections. Large chats can take a long time.
+            It may miss connections or pick unimportant moments, so review each suggestion before sharing.
           </p>
         </div>
       </div>
@@ -88,13 +88,13 @@ export function LocalAnalysis({ messages, year, onComplete, onInstant }: {
             <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)}
               className="mt-1 size-4 shrink-0 accent-primary" />
             <span>
-              Download the local model (roughly 700 MB–1 GB). It may take several minutes and uses
+              Download a local model (around 1 GB or more). It may take several minutes and uses
               device memory and battery. The browser keeps it for next time when storage allows.
             </span>
           </label>
           <p className="flex items-start gap-2 text-xs text-muted-foreground">
             <ShieldCheck className="size-4 shrink-0 text-ink" />
-            Model files download from an external host. Your chat isn't sent there or to a server.
+            Model files download from an external host. On-device analysis does not send your chat to a server.
           </p>
           <Button type="button" disabled={!consent} onClick={() => void start()}
             className="h-auto min-h-11 w-full whitespace-normal rounded-full bg-ink px-5 py-3 text-board hover:bg-ink/90">
@@ -108,7 +108,7 @@ export function LocalAnalysis({ messages, year, onComplete, onInstant }: {
             <p role="status" className="flex min-w-0 items-center gap-2 text-sm font-medium text-ink">
               <Loader2 className="size-4 shrink-0 motion-safe:animate-spin" />
               {progress.phase === "loading" ? "Getting the model ready…" :
-                `Reading conversation ${progress.completed + 1} of ${progress.total}…`}
+                `Reading section ${progress.completed + 1} of ${progress.total}…`}
             </p>
             <Button type="button" variant="ghost" size="icon" onClick={cancel}
               aria-label="Cancel local analysis" title="Cancel local analysis"><X /></Button>

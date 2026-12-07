@@ -46,8 +46,8 @@ another router, or a second TanStack/Vite plugin stack.
    If overriding `CHATWRAP_STORAGE` in Netlify, set it to `netlify-blobs` for
    both Builds and Functions. Never paste Lovable Cloud server credentials.
 2. The existing flow stays: import → review → preview → publish → share.
-   Raw exports and analysis remain in the browser. Only approved cards are
-   validated and persisted; supporting evidence is stripped again server-side.
+   Chat import and instant analysis happen in the browser. Only approved cards
+   are persisted; supporting evidence is stripped again server-side.
    Publication retries reuse the same secure attempt credentials, returning the
    existing link only when the management hash and content both match. A lost
    response does not need to create a duplicate wrap.
@@ -79,31 +79,21 @@ requires `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in Builds and Functions.
 This is not a way to export Lovable Cloud credentials. The current Cloud table
 and its access rules are unchanged.
 
-### Optional AI captions
+### Optional on-device note drafting
 
-### Private on-device conversation analysis
-
-The import page optionally runs `@mlc-ai/web-llm` in a dedicated browser Worker
-using `Llama-3.2-1B-Instruct-q4f16_1-MLC`. It needs a secure context, a WebGPU
-adapter with `shader-f16`, and sufficient GPU memory (the engine estimates about
-879 MB; total device requirements can be higher). No server key is needed on
-Lovable or Netlify. The model download is approximately 700 MB–1 GB, not a
+The optional note-drafting feature runs `@mlc-ai/web-llm` in a browser Worker
+using `Llama-3.2-1B-Instruct-q4f16_1-MLC`, or the `q4f32_1` version when the
+WebGPU adapter lacks `shader-f16`. It needs a secure context, a WebGPU adapter,
+and sufficient GPU memory (the engine estimates about 879 MB for f16 and 1129 MB
+for f32; total device requirements can be higher). No server key is needed on
+Lovable or Netlify. The model download is around 1 GB or more, not a
 guaranteed size; files come from WebLLM's model/library hosts and the browser
 may cache them, subject to quota, eviction and private-browsing restrictions.
-Model downloads contact external hosts, but conversation text is not uploaded.
-
-Consent precedes loading. Eight bounded, chronological windows at most are
-sampled across the selected year and analyzed separately; this is not full-export
-comprehension. Generated cards cite message IDs, and quotes/authors are rebuilt
-from the export. Unknown IDs, invalid output and ungrounded dictionary phrases
-are rejected. Stats and quiz answers are unchanged. Small local models can still
-misinterpret real quotes: creators review, edit and remove suggestions through
-the existing curation flow before only approved cards are published.
-
-Cancellation, navigation, failure, completion and a 15-minute timeout terminate
-the Worker. Instant local analysis remains available, including while loading.
-Unsupported browsers never download the model automatically. The separate
-remote caption workshop below is unchanged and remains off by default on Netlify.
+Model downloads contact external hosts. The optional note uses approved,
+name-hidden card content, runs on-device after consent, and can be edited before
+publishing. Cancellation, navigation, failure, completion and a 15-minute
+inactivity timeout terminate the Worker. Unsupported browsers never download
+the model automatically.
 
 ### Remote caption workshop
 
