@@ -1,14 +1,48 @@
 # Chatwrap
 
-Turn a WhatsApp chat export into a private, shareable story and quiz.
+Turn a WhatsApp chat into a shareable story and quiz to gift someone you care about.
+
+**[Try Chatwrap](https://chatwrap-story.netlify.app/)** · [Netlify Unwrapped](https://www.netlify.com/unwrapped/) · Week 1: Gifting · Featured primitive: Netlify Server
+
+Chatwrap turns shared conversations into a personal gift: a collection of memories,
+stats, and interactive questions that a friend or family member can explore. Choose
+the moments you want to include, preview the result, and share it with a link. No
+account is required.
+
+## How to try it
+
+1. Export a WhatsApp conversation as a `.txt` file or `.zip` archive and import it.
+   For a demo, use a fictional conversation rather than someone else's private chat.
+2. Choose a year or custom date range, review the generated cards, and edit or hide
+   anything you don't want to share.
+3. Preview and publish the wrap, then open its share link to view the story and quiz.
+4. Keep the separate management link private. Use it to disable the share link later.
+
+## How Chatwrap uses Netlify Server
+
+Netlify Server powers the publishing and sharing workflow through Netlify Functions.
+The server accepts the creator's approved wrap, saves it in a private Netlify Blobs
+store, serves it to recipients through a share link, and checks a secret management
+token before allowing the creator to manage or disable it. Nitro generates the
+Netlify Functions handler and routing rules for the TanStack Start application.
+
+The raw chat export stays in the browser: import and analysis happen locally, and
+only the approved, curated version is sent for publication. A share link gives
+access to its published content, so share it only with intended recipients. The
+management link grants control over the wrap and should be kept secret. Disabling
+a link prevents future reads but cannot recall content already downloaded.
+
+Optional on-device AI features require explicit consent and a model download. The
+remote caption workshop is separately consent-based and disabled by default on
+Netlify; see the operational notes below for details.
 
 ## Development
 
 Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
+git clone https://github.com/Abbas-Dev-786/chatwrap-story-spark.git
+cd chatwrap-story-spark
 npm i
 npm run dev
 ```
@@ -22,7 +56,7 @@ npm run dev
 
 ## Netlify deployment
 
-The site is deployed at https://chatwrapp.netlify.app/. The existing Nitro integration supports
+The site is deployed at https://chatwrap-story.netlify.app/. The existing Nitro integration supports
 Netlify Functions for server rendering, server functions, and share/management URLs.
 `netlify.toml` selects the Netlify preset and publishes `dist`; Nitro generates the
 server function and routing rules. Do not add an SPA `/* /index.html 200` fallback,

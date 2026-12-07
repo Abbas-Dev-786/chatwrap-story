@@ -8,7 +8,7 @@ import { exampleWrap } from "@/lib/example-wrap";
 import { cn } from "@/lib/utils";
 
 const POLAROID = "/chatwrap-polaroid.jpg";
-const SOCIAL_IMAGE = `https://chatwrapp.netlify.app${POLAROID}`;
+const SOCIAL_IMAGE = `https://chatwrap-story.netlify.app${POLAROID}`;
 
 export const Route = createFileRoute("/")({
   head: () => ({

@@ -4,8 +4,8 @@ import { buildPublished, newDraft } from "@/lib/curate";
 
 describe("gift sharing", () => {
   it("builds the wrap link and a WhatsApp link with the message encoded", () => {
-    const url = giftUrl("https://chatwrapp.netlify.app", "abc12345");
-    expect(url).toBe("https://chatwrapp.netlify.app/w/abc12345");
+    const url = giftUrl("https://chatwrap-story.netlify.app", "abc12345");
+    expect(url).toBe("https://chatwrap-story.netlify.app/w/abc12345");
     const msg = giftMessage(url, "Maya");
     expect(msg).toBe(`Maya, I made you something. Open it when you have a minute: ${url}`);
     expect(whatsappLink(msg)).toBe(`https://wa.me/?text=${encodeURIComponent(msg)}`);
