@@ -84,12 +84,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Chatwrap — a year in your chat, wrapped for someone" },
       { name: "description", content: "Turn a year of WhatsApp messages into a free, shareable story and quiz." },
-      { name: "author", content: "Lovable" },
+      { name: "author", content: "Chatwrap" },
       { property: "og:title", content: "Chatwrap" },
       { property: "og:description", content: "Turn a year of WhatsApp messages into a free, shareable story and quiz." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {

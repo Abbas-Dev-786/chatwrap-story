@@ -7,7 +7,8 @@ import { useReveal } from "@/hooks/use-reveal";
 import { exampleWrap } from "@/lib/example-wrap";
 import { cn } from "@/lib/utils";
 
-const POLAROID = "https://assets.lovable.dev/chat-visuals/photos/400/1607960402186-3ab215688ebf.jpg";
+const POLAROID = "/chatwrap-polaroid.jpg";
+const SOCIAL_IMAGE = `https://chatwrapp.netlify.app${POLAROID}`;
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -21,9 +22,9 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Chatwrap — make them a year they can open" },
       { property: "og:description", content: "Turn one WhatsApp chat into a year-end scrapbook and quiz. Free, and your chat never leaves your browser." },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: POLAROID },
+      { property: "og:image", content: SOCIAL_IMAGE },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: POLAROID },
+      { name: "twitter:image", content: SOCIAL_IMAGE },
     ],
   }),
   component: Index,
